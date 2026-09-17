@@ -51,20 +51,29 @@ ready(function() {
         // Work out how many changes make up a full course (rounds at a lead boundary).
         var option_finishRow = option_notation.length;
         if( option_leadOrCourse === 'course' ) {
+            // Replay from rounds (row 0) so each row is actually computed before being checked,
+            // rather than assuming a lead has already elapsed before the first check.
             var courseRow = PlaceNotation.rounds( option_stage ),
                 startRow = courseRow.slice( 0 ),
                 maxCourseRows = 10000;
-            while( option_finishRow < maxCourseRows ) {
-                courseRow = PlaceNotation.apply( option_notation[(option_finishRow - 1) % option_notation.length], courseRow );
+            option_finishRow = 0;
+            do {
+                courseRow = PlaceNotation.apply( option_notation[option_finishRow % option_notation.length], courseRow );
                 ++option_finishRow;
-                if( PlaceNotation.rowsEqual( courseRow, startRow ) && option_finishRow % option_notation.length === 0 ) {
+            } while( option_finishRow < maxCourseRows && !(PlaceNotation.rowsEqual( courseRow, startRow ) && option_finishRow % option_notation.length === 0) );
+        }
+        // If rounds occurs before the natural end of the lead/course, stop there instead of
+        // running the full block; never extend past the originally computed finish row.
+        if( option_stopAtMidTouchRounds ) {
+            var roundsRow = PlaceNotation.rounds( option_stage ),
+                checkRow = roundsRow.slice( 0 );
+            for( var r = 1; r <= option_finishRow; ++r ) {
+                checkRow = PlaceNotation.apply( option_notation[(r - 1) % option_notation.length], checkRow );
+                if( PlaceNotation.rowsEqual( checkRow, roundsRow ) ) {
+                    option_finishRow = r;
                     break;
                 }
             }
-        }
-        // Override finish row so the runtime stops at the first return to rounds.
-        if( option_stopAtMidTouchRounds ) {
-            option_finishRow = false;
         }
 
         // Create a new ringing practice interface
