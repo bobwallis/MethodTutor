@@ -25,6 +25,15 @@ Method Tutor is a browser-based change-ringing method tutor. Keep guidance and c
 - For documentation-only changes, review the diff and check references; a build is unnecessary.
 - Builds modify generated files under `web/` and substitute `{{DATE}}` in the source HTML and service worker. Keep those placeholders intact in `src/html/index.html` and `src/js/service-worker.js`.
 
+## Dependency Updates
+- Check `npm outdated` for newer releases and `npm audit` for known vulnerabilities before updating.
+- Use `npm update --save-dev` for updates within declared version ranges. Review major-version release notes and compatibility before changing ranges; check Node.js engine requirements and the CLI options used by scripts in `package.json`.
+- After changing dependency ranges, run `npm install` to regenerate `package-lock.json`. Keep the lockfile in sync with `package.json`; do not edit the lockfile by hand.
+- `npm audit fix` can apply available non-breaking fixes. Review the resulting dependency changes and rerun `npm audit`; do not use `--force` without explicitly reviewing breaking upgrades.
+- Assume the user is happy to update to the latest LTS version of Node.js if required but not beyond.
+- Update the README development instructions to align with selected dependency versions.
+- Validate with `npm ls` and `npm run build`; there is no dedicated test script. Smoke-test the app if runtime behavior may be affected. Builds may rewrite generated `web/` files; do not hand-edit or include generated churn unless distribution output is intentionally part of the change.
+
 ## Code and Documentation Conventions
 - Match the formatting of the file being edited; formatting is not fully standardized across the repository.
 - Use JSDoc-style block comments in `src/js/**` for module purpose and non-trivial public helpers.

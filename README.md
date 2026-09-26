@@ -28,10 +28,20 @@ If you want to then you can link directly to a particular method by doing [somet
 
 ## Development
 
-I use Visual Studio Code to develop in, but the only real dependency is NPM.
+I use Visual Studio Code to develop in. The build tools currently require Node.js 22.12.0 or later and NPM.
 
 Source code for the various parts of the project are in the `/src` folder. Edit files, and then run `npm run build` to build and deposit distributable versions into the `/web` folder. To watch for changes and automatically rebuild files, run `npm run watch`.
 
 To test the code, run `npm start` which will build, watch for changes, and launch a web server that you can open at <http://localhost:8080>. If you are using Visual Studio Code you can use the 'Run & Debug' functionality.
 
-To update the project's dependencies with new minor releases, run `npm update --save-dev`. Run `npm outdated` to find new major versions, and think about upgrading to them.
+### Updating dependencies
+
+Run `npm outdated` to check for newer dependency releases.
+
+To update the project's dependencies within their declared version ranges, run `npm update --save-dev`.
+
+Review major-version release notes and compatibility before changing version ranges, especially Node.js engine requirements and options used by the build scripts. After changing ranges, run `npm install` to update `package-lock.json`.
+
+The dev container configured under `./devcontainer` should be updgraded to the latest LTS versions of Debian and Node as part of a major-version review.
+
+Use `npm audit` to check for known vulnerabilities. `npm audit fix` can apply available non-breaking fixes; review its changes and rerun the audit. Avoid `--force` unless breaking upgrades have been reviewed.

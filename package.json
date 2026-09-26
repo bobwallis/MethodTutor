@@ -7,6 +7,9 @@
     "type": "git",
     "url": "git://github.com/bobwallis/MethodTutor.git"
   },
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
     "build:css": "postcss src/css/style.css -o web/style.css --use postcss-import --use postcss-nesting --use postcss-csso --map.inline false",
     "build:js": "rollup src/js/app.js --file web/app.js --format iife --name app --sourcemap --compact && terser web/app.js --compress toplevel=true,pure_getters=true,unsafe=true,passes=3 --mangle --keep-fnames --source-map 'content=web/app.js.map' -o web/app.js",
@@ -31,18 +34,18 @@
     "last 3 versions"
   ],
   "devDependencies": {
-    "autoprefixer": "^10.4.21",
+    "autoprefixer": "^10.6.1",
     "html-minifier-terser": "^7.2.0",
     "npm-run-all": "^4.1.5",
     "onchange": "^7.1.0",
-    "postcss": "^8.5.3",
-    "postcss-cli": "^11.0.1",
+    "postcss": "^8.5.28",
+    "postcss-cli": "^12.0.0",
     "postcss-csso": "^6.0.1",
-    "postcss-import": "^16.1.0",
-    "postcss-nesting": "^14.0.0",
-    "replace-in-file": "^8.4.0",
-    "rollup": "^4.40.0",
-    "svgo": "^4.0.1",
-    "terser": "^5.39.0"
+    "postcss-import": "^17.0.0",
+    "postcss-nesting": "^14.0.2",
+    "replace-in-file": "^9.0.0",
+    "rollup": "^4.63.5",
+    "svgo": "^4.1.0",
+    "terser": "^5.51.2"
   }
 }
