@@ -42,6 +42,6 @@ To update the project's dependencies within their declared version ranges, run `
 
 Review major-version release notes and compatibility before changing version ranges, especially Node.js engine requirements and options used by the build scripts. After changing ranges, run `npm install` to update `package-lock.json`.
 
-The dev container configured under `./devcontainer` should be updgraded to the latest LTS versions of Debian and Node as part of a major-version review.
+The dev container configured under `./.devcontainer` should be upgraded to the latest LTS versions of Debian and Node as part of a major-version review. To refresh container features within their existing major version, delete `.devcontainer/devcontainer-lock.json` and rebuild the container.
 
 Use `npm audit` to check for known vulnerabilities. `npm audit fix` can apply available non-breaking fixes; review its changes and rerun the audit. Avoid `--force` unless breaking upgrades have been reviewed.
