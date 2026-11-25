@@ -11,6 +11,7 @@ import MeasureCanvasTextOffset from './MeasureCanvasTextOffset.js';
  * - Precompute rows and bell positions from parsed notation.
  * - Run a requestAnimationFrame loop that updates state and redraws the viewport.
  * - Track score/progress and input feedback while following a selected bell.
+ * - Release animation and event handlers through destroy() when leaving the tutor.
  *
  * The runtime is intentionally front-loaded: expensive parsing, row generation,
  * and text rendering are done once during setup so the animation loop mainly
@@ -21,6 +22,8 @@ import MeasureCanvasTextOffset from './MeasureCanvasTextOffset.js';
 var RingingPractice = function( options ) {
 	// Settings
 	var changeSpeed = 250;
+	var events = new AbortController();
+	var animationFrame;
 
 	// Normalise constructor input into runtime-friendly values.
 	//
@@ -151,13 +154,13 @@ var RingingPractice = function( options ) {
 			scoreboard.hide();
 			controls.deactivate();
 		};
-		pause.addEventListener( 'click', pauseFunction );
+		pause.addEventListener( 'click', pauseFunction, { signal: events.signal } );
 		if( typeof document.hidden === 'boolean' ) {
 			document.addEventListener( 'visibilitychange', function() {
 				if( document.hidden === true && going ) {
 					pauseFunction();
 				}
-			}, false );
+			}, { signal: events.signal } );
 		}
 		return {
 			element: pause,
@@ -211,7 +214,7 @@ var RingingPractice = function( options ) {
 			button.type  = 'button';
 			button.className = (typeof e.className === 'string')? e.className : '';
 			buttonsContainer.appendChild( button );
-			button.addEventListener( 'click', e.callback );
+			button.addEventListener( 'click', e.callback, { signal: events.signal } );
 			return button;
 		} );
 
@@ -586,9 +589,9 @@ var RingingPractice = function( options ) {
 			if( redrawNeeded ) { draw(); }
 		}
 		previousTimestamp = timestamp;
-		window.requestAnimationFrame( step );
+		animationFrame = window.requestAnimationFrame( step );
 	};
-	window.requestAnimationFrame( step );
+	animationFrame = window.requestAnimationFrame( step );
 
 	// Draw one frame from current runtime state onto the main canvas.
 	// Rendering order matters: guides/background first, then optional overlays/messages,
@@ -840,7 +843,7 @@ var RingingPractice = function( options ) {
 					break;
 			}
 		}
-	} );
+	}, { signal: events.signal } );
 	document.body.addEventListener( 'keyup', function( e ) {
 		if( going ) {
 			switch( e.key ) {
@@ -849,7 +852,7 @@ var RingingPractice = function( options ) {
 					break;
 			}
 		}
-	} );
+	}, { signal: events.signal } );
 	container.addEventListener( 'touchstart', function( e ) {
 		var touch = e.touches[0],
 			containerRect = container.getBoundingClientRect(),
@@ -860,13 +863,24 @@ var RingingPractice = function( options ) {
 			else if( posX >= 0.66 ) { right(); }
 			else                    { down(); }
 		}
-	} );
+	}, { signal: events.signal } );
 	container.addEventListener( 'click', function( e ) {
 		var classes = e.target.className.split( /\s+/ );
 		if( classes.indexOf( 'practice_controls_left' ) !== -1 )       { left(); }
 		else if( classes.indexOf( 'practice_controls_down' ) !== -1 )  { down(); }
 		else if( classes.indexOf( 'practice_controls_right' ) !== -1 ) { right(); }
-	} );
+	}, { signal: events.signal } );
+
+	/**
+	 * Stop this runtime before its container is removed or reused.
+	 * Calling destroy more than once is safe.
+	 */
+	this.destroy = function() {
+		going = false;
+		canvasPaused = true;
+		window.cancelAnimationFrame( animationFrame );
+		events.abort();
+	};
 
 	// Autostart
 	if( options.autostart && !going ) {

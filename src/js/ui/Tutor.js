@@ -9,9 +9,19 @@ import PlaceNotation from '../lib/PlaceNotation.js';
  * highlighting metadata, and instantiates `RingingPractice` for the active touch.
  */
 ready(function() {
+    var practice;
+    var destroyPractice = function() {
+        if( practice ) {
+            practice.destroy();
+            practice = null;
+        }
+    };
+    document.querySelector( '#tutor .prev_button button' ).addEventListener( 'click', destroyPractice );
+
     // Listen for clicks to the Go button, and destroy then re-create the practice interface
     document.getElementById( 'go' ).addEventListener( 'click', function( e ) {
         var i;
+        destroyPractice();
 
         // Clear the existing interface
         var practice_container = document.getElementById( 'practice_container' );
@@ -77,7 +87,7 @@ ready(function() {
         }
 
         // Create a new ringing practice interface
-        var practice = new RingingPractice( {
+        practice = new RingingPractice( {
             container: 'practice_container',
             title: option_title,
             stage: option_stage,
