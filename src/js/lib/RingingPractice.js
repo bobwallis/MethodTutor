@@ -346,6 +346,8 @@ var RingingPractice = function( options ) {
 		}
 		return cacheCanvas;
 	})();
+	var clearLeftWithoutIntroduction = clearLeft,
+		clearWidthWithoutIntroduction = clearWidth;
 	if( hasIntroduction ) {
 		var fillTextCache_introduction = (function() {
 			// Create the canvas and set global options
@@ -389,6 +391,10 @@ var RingingPractice = function( options ) {
 			return cacheCanvas;
 		})();
 	}
+	var introductionClearLeft = clearLeft,
+		introductionClearRight = clearLeft + clearWidth;
+	clearLeft = clearLeftWithoutIntroduction;
+	clearWidth = clearWidthWithoutIntroduction;
 	if( options.thatsAll ) {
 		var fillTextCache_thatsAll = (function() {
 			var cacheCanvas = new Canvas( {
@@ -410,6 +416,7 @@ var RingingPractice = function( options ) {
 		})();
 		var fillTextCache_thatsAllFinished = (options.score)? false : true; // We'll need to draw on the final score later
 	}
+	var hasAdditionalText = hasHBIndicator;
 	var fillTextCache_messagesText = (function() {
 		var m = {
 			byRow: [],
@@ -418,6 +425,7 @@ var RingingPractice = function( options ) {
 			i = 0, width,
 			multiLineMatch = /^(\d+)\-(\d+)$/;
 		for( var prop in options.messages) {
+			hasAdditionalText = true;
 			prop.split( ',' ).forEach( function( pos ) {
 				var multiLineMatchResult = pos.match( multiLineMatch );
 				if( multiLineMatchResult !== null ) {
@@ -460,6 +468,7 @@ var RingingPractice = function( options ) {
 	var fillTextCache_overlayMessagesText = (function() {
 		var m = [], width;
 		for( var i in options.overlayMessages) {
+			hasAdditionalText = true;
 			m[i] = new Canvas( {
 				id: 'ccom'+i,
 				width: canvasWidth,
@@ -485,6 +494,9 @@ var RingingPractice = function( options ) {
 		}
 		return m;
 	})();
+	introductionClearRight = Math.max( introductionClearRight, clearLeft + clearWidth );
+	introductionClearLeft = Math.min( introductionClearLeft, clearLeft );
+	var introductionClearWidth = introductionClearRight - introductionClearLeft;
 
 	// Precalculate the touch once, either to a requested row count or until a target finish row.
 	// `rows` is the source of truth for score progression, line drawing, and position interpolation.
@@ -516,6 +528,7 @@ var RingingPractice = function( options ) {
 	var going        = false;
 	var canvasPaused = false;
 	var finished     = false;
+	var previousIntroductionVisible = false;
 	var currentPos, nextPos, currentRow, targetRow, dotY, previousTimestamp, currentRowAtTimeOfLastTargetRowSet;
 	var snapToDevicePixel = function( value ) {
 		return Math.round( value * canvas.scale ) / canvas.scale;
@@ -628,7 +641,10 @@ var RingingPractice = function( options ) {
 			currentRowCeilPositions = bellPositions[currentRowCeil];
 
 		// Clear
-		context.clearRect( clearLeft, 0, clearWidth, canvasHeight );
+		var introductionVisible = hasIntroduction && dotY - currentRow*rowHeight > 0,
+			clearIntroduction = introductionVisible || previousIntroductionVisible || hasAdditionalText || (finished && options.thatsAll);
+		context.clearRect( clearIntroduction? introductionClearLeft : clearLeft, 0, clearIntroduction? introductionClearWidth : clearWidth, canvasHeight );
+		previousIntroductionVisible = introductionVisible;
 
 		// Draw background guides
 		context.strokeStyle = '#BBB';
@@ -693,7 +709,7 @@ var RingingPractice = function( options ) {
 		}
 
 		// Introduction message
-		if( dotY - (currentRow*rowHeight) > 0 && hasIntroduction ) {
+		if( introductionVisible ) {
 			context.drawImage( fillTextCache_introduction.element, 0, snapToDevicePixel(dotY - (currentRow*rowHeight) - 120), canvasWidth, 90 );
 		}
 
