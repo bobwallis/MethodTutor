@@ -9,7 +9,7 @@ import MeasureCanvasTextOffset from './MeasureCanvasTextOffset.js';
  * - Normalise constructor options from UI input.
  * - Build and own all tutor DOM/canvas controls inside a container.
  * - Precompute rows and bell positions from parsed notation.
- * - Run a requestAnimationFrame loop that updates state and redraws the viewport.
+ * - Animate movement/scrolling on demand, sleeping while paused or settled.
  * - Track score/progress and input feedback while following a selected bell.
  * - Release animation and event handlers through destroy() when leaving the tutor.
  *
@@ -24,6 +24,11 @@ var RingingPractice = function( options ) {
 	var changeSpeed = 250;
 	var events = new AbortController();
 	var animationFrame;
+	var stopAnimation = function() {
+		window.cancelAnimationFrame( animationFrame );
+		animationFrame = undefined;
+		previousTimestamp = null;
+	};
 
 	// Normalise constructor input into runtime-friendly values.
 	//
@@ -149,6 +154,7 @@ var RingingPractice = function( options ) {
 		var pauseFunction = function() {
 			going = false;
 			canvasPaused = true;
+			stopAnimation();
 			buttons.show();
 			pauseButton.hide();
 			scoreboard.hide();
@@ -194,6 +200,7 @@ var RingingPractice = function( options ) {
 				scoreboard.show();
 				canvas.element.className = 'visible';
 				draw();
+				requestStep();
 			}
 		};
 		options.buttons.unshift( {
@@ -222,11 +229,11 @@ var RingingPractice = function( options ) {
 			element: buttonsContainer,
 			show: function() {
 				// Treat the start and resume buttons specially
-				if( currentRow > 0 ) {
+				if( targetRow > 0 ) {
 					buttonElements[1].value = 'Restart';
 					buttonElements[0].style.display = 'inline-block';
 				}
-				if( currentRow === 0 || finished ) {
+				if( targetRow === 0 || finished ) {
 					buttonElements[0].style.display = 'none';
 				}
 				buttonsContainer.className = 'practice_buttons visible';
@@ -516,6 +523,7 @@ var RingingPractice = function( options ) {
 
 	// Reset run state to the beginning of the selected touch.
 	var setup = function() {
+		stopAnimation();
 		currentPos = bellPositions[0][following];
 		nextPos    = bellPositions[1][following];
 		currentRow = 0;
@@ -550,6 +558,7 @@ var RingingPractice = function( options ) {
 		else {
 			nextPos = bellPositions[targetRow+1][following];
 		}
+		requestStep();
 	};
 
 	// Handle an incorrect input: visual feedback, optional score update, optional vibration.
@@ -566,9 +575,16 @@ var RingingPractice = function( options ) {
 	// The dot moves within the precomputed row graph while the viewport scrolls upward
 	// independently to keep the followed bell near the centre of the screen.
 	var rowMoveDuration = changeSpeed;
+	var requestStep = function() {
+		if( animationFrame === undefined && !canvasPaused && !events.signal.aborted &&
+			(currentRow < targetRow || dotY > canvasHeight/2) ) {
+			previousTimestamp = null;
+			animationFrame = window.requestAnimationFrame( step );
+		}
+	};
 	var step = function( timestamp ) {
+		animationFrame = undefined;
 		var redrawNeeded = false;
-		// Do an initial draw if this is the first run
 		if( previousTimestamp === null ) {
 			previousTimestamp = timestamp;
 			redrawNeeded = true;
@@ -589,9 +605,13 @@ var RingingPractice = function( options ) {
 			if( redrawNeeded ) { draw(); }
 		}
 		previousTimestamp = timestamp;
-		animationFrame = window.requestAnimationFrame( step );
+		if( !canvasPaused && (currentRow < targetRow || dotY > canvasHeight/2) ) {
+			animationFrame = window.requestAnimationFrame( step );
+		}
+		else {
+			previousTimestamp = null;
+		}
 	};
-	animationFrame = window.requestAnimationFrame( step );
 
 	// Draw one frame from current runtime state onto the main canvas.
 	// Rendering order matters: guides/background first, then optional overlays/messages,
@@ -878,7 +898,7 @@ var RingingPractice = function( options ) {
 	this.destroy = function() {
 		going = false;
 		canvasPaused = true;
-		window.cancelAnimationFrame( animationFrame );
+		stopAnimation();
 		events.abort();
 	};
 
@@ -892,8 +912,8 @@ var RingingPractice = function( options ) {
 		controls.activate();
 		scoreboard.show();
 		canvas.element.className = 'visible';
-		draw();
 	}
+	draw();
 };
 
 export default RingingPractice;
