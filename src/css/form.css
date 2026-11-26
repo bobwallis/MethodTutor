@@ -134,6 +134,61 @@ p {
     }
 }
 
+@media (forced-colors: none) {
+    #practice_chooser_stopAtMidTouchRounds_checkbox {
+        appearance: none;
+        position: relative;
+        box-sizing: border-box;
+        flex: none;
+        width: 40px;
+        height: 22px;
+        border: 1px solid var(--darker-grey);
+        border-radius: 999px;
+        background-color: var(--white);
+        cursor: pointer;
+        transition: background-color .2s ease, border-color .2s ease;
+
+        &::before {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background-color: var(--accent);
+            transition: transform .2s ease, background-color .2s ease;
+        }
+
+        &:checked {
+            border-color: var(--accent);
+            background-color: var(--accent);
+
+            &::before {
+                background-color: var(--white);
+                transform: translateX(18px);
+            }
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        &:disabled {
+            cursor: not-allowed;
+            opacity: .55;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #practice_chooser_stopAtMidTouchRounds_checkbox,
+        #practice_chooser_stopAtMidTouchRounds_checkbox::before {
+            transition: none;
+        }
+    }
+}
+
 ::placeholder {
     font-size: small;
     color: var(--darker-grey);
