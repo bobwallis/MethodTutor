@@ -17,7 +17,8 @@ import Text from './Text.js';
  *
  * The runtime is intentionally front-loaded: expensive parsing, row generation,
  * and text rendering are done once during setup so the animation loop mainly
- * interpolates positions and blits cached canvases.
+ * interpolates positions and blits cached canvases. Resizing recentres the drawing
+ * while retaining fixed bell spacing and the text caches.
  *
  * @param {Object} options Tutor configuration supplied by the UI.
  */
@@ -75,7 +76,7 @@ var RingingPractice = function( options ) {
 	// Derive a drawing area that leaves room for the bottom control strip.
 	var canvasWidth   = (typeof options.width == 'number')? options.width : container.offsetWidth,
 		canvasHeight  = ((typeof options.height == 'number')? options.height : container.offsetHeight) - 30,
-		bellWidth     = Math.min( 20, (canvasWidth - 40) / stage ),
+		bellWidth     = 20,
 		rowHeight     = bellWidth,
 		paddingForLeftMostPosition = (canvasWidth - ((stage-1)*bellWidth))/2;
 
@@ -596,6 +597,10 @@ var RingingPractice = function( options ) {
 	var snapToDevicePixel = function( value ) {
 		return Math.round( value * canvas.scale ) / canvas.scale;
 	};
+	var drawCenteredText = function( cache, y ) {
+		context.drawImage( cache.element, snapToDevicePixel((canvasWidth - cache.width)/2),
+			snapToDevicePixel(y), cache.width, cache.height );
+	};
 
 	// Reset run state to the beginning of the selected touch.
 	var setup = function() {
@@ -736,7 +741,7 @@ var RingingPractice = function( options ) {
 		context.stroke();
 
 		// Draw place guides
-		context.drawImage( fillTextCache_guides.element, 0, canvasHeight - 22, canvasWidth, 22 );
+		drawCenteredText( fillTextCache_guides, canvasHeight - 22 );
 
 		// Draw rules offs
 		if( hasRuleOffs ) {
@@ -786,22 +791,22 @@ var RingingPractice = function( options ) {
 
 		// Introduction message
 		if( introductionVisible ) {
-			context.drawImage( fillTextCache_introduction.element, 0, snapToDevicePixel(dotY - (currentRow*rowHeight) - 120), canvasWidth, 90 );
+			drawCenteredText( fillTextCache_introduction, dotY - (currentRow*rowHeight) - 120 );
 		}
 
 		// That's all message
 		if( finished && currentRow > 1 && options.thatsAll ) {
 			// If we haven't drawn on the final score yet then do so
 			if( !fillTextCache_thatsAllFinished && options.score ) {
-				fillTextCache_thatsAll.context.clearRect( 0, ((options.thatsAll === ' ')? 0 : 15), canvasWidth, 15 );
+				fillTextCache_thatsAll.context.clearRect( 0, ((options.thatsAll === ' ')? 0 : 15), fillTextCache_thatsAll.width, 15 );
 				fillTextCache_thatsAll.context.font = '13px Roboto, sans-serif';
-				fillTextCache_thatsAll.context.fillText( 'Score: '+scoreboard.score(), canvasWidth/2, ((options.thatsAll === ' ')? 5 : 20) );
+				fillTextCache_thatsAll.context.fillText( 'Score: '+scoreboard.score(), fillTextCache_thatsAll.width/2, ((options.thatsAll === ' ')? 5 : 20) );
 				fillTextCache_thatsAllFinished = true;
 			}
 			// Otherwise just paste in the pre-rendered text
 			y = dotY + (1 - (isCurrentRowInteger? 1 : currentRowFraction))*rowHeight + 20;
 			context.globalAlpha = isCurrentRowInteger? 1 : currentRowFraction;
-			context.drawImage( fillTextCache_thatsAll.element, 0, snapToDevicePixel(y), canvasWidth, 40 );
+			drawCenteredText( fillTextCache_thatsAll, y );
 			context.globalAlpha = 1;
 		}
 
@@ -903,16 +908,16 @@ var RingingPractice = function( options ) {
 		// Draw messages
 		if( fillTextCache_messagesText.byRow.length > 0 && (typeof fillTextCache_messagesText.byRow[currentRowFloor] !== 'undefined' || typeof fillTextCache_messagesText.byRow[currentRowCeil] !== 'undefined') ) {
 			if( fillTextCache_messagesText.byRow[currentRowCeil] === fillTextCache_messagesText.byRow[currentRowFloor] ) {
-				context.drawImage( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]].element, 0, snapToDevicePixel(dotY + 15), canvasWidth, 40 );
+				drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]], dotY + 15 );
 			}
 			else {
 				if( typeof fillTextCache_messagesText.byRow[currentRowCeil] !== 'undefined' ) {
 					context.globalAlpha = currentRowFraction;
-					context.drawImage( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowCeil]].element, 0, snapToDevicePixel(dotY + 15), canvasWidth, 40 );
+					drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowCeil]], dotY + 15 );
 				}
 				if( typeof fillTextCache_messagesText.byRow[currentRowFloor] !== 'undefined' ) {
 					context.globalAlpha = 1 - currentRowFraction;
-					context.drawImage( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]].element, 0, snapToDevicePixel(dotY + 15), canvasWidth, 40 );
+					drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]], dotY + 15 );
 				}
 				context.globalAlpha = 1;
 			}
@@ -926,17 +931,45 @@ var RingingPractice = function( options ) {
 				if( typeof fillTextCache_overlayMessagesText[i] !== 'undefined' ) {
 					if( i + 1 >= maxOverlayMessage && currentRowFraction > 0  ) {
 						context.globalAlpha = currentRowFraction;
-						context.drawImage( fillTextCache_overlayMessagesText[i].element, 0, snapToDevicePixel(dotY - (3/2 + currentRow - i)*rowHeight), canvasWidth, rowHeight );
+						drawCenteredText( fillTextCache_overlayMessagesText[i], dotY - (3/2 + currentRow - i)*rowHeight );
 						context.globalAlpha = 1;
 					}
 					else {
-						context.drawImage( fillTextCache_overlayMessagesText[i].element, 0, snapToDevicePixel(dotY - (3/2 + currentRow - i)*rowHeight), canvasWidth, rowHeight );
+						drawCenteredText( fillTextCache_overlayMessagesText[i], dotY - (3/2 + currentRow - i)*rowHeight );
 					}
 				}
 			}
 		}
 	};
 
+	// Resize the <canvas> if required
+	var pixelRatio = window.devicePixelRatio;
+	var resize = function() {
+		if( events.signal.aborted ) { return; }
+		var width = (typeof options.width === 'number')? options.width : container.offsetWidth,
+			height = ((typeof options.height === 'number')? options.height : container.offsetHeight) - 30,
+			offset = (width - canvasWidth)/2;
+		if( width <= 0 || height <= 0 ||
+			(width === canvasWidth && height === canvasHeight && pixelRatio === window.devicePixelRatio) ) { return; }
+		pixelRatio = window.devicePixelRatio;
+		var resizedCanvas = new Canvas( { id: 'practice_canvas', width: width, height: height } );
+		resizedCanvas.element.className = canvas.element.className;
+		canvas.element.replaceWith( resizedCanvas.element );
+		canvas = resizedCanvas;
+		context = canvas.context;
+		canvasWidth = width;
+		canvasHeight = height;
+		paddingForLeftMostPosition += offset;
+		clearLeft += offset;
+		introductionClearLeft += offset;
+		previousHintRect = null;
+		previousIntroductionVisible = false;
+		dotY = Math.min( dotY, Math.max(4, canvasHeight - 28 - (fillTextCache_messagesText.byRow.length>0? 20 : 0)) );
+		draw();
+	};
+	var resizeObserver = new ResizeObserver( resize );
+	resizeObserver.observe( container );
+	window.addEventListener( 'resize', resize, { signal: events.signal } );
 
 	// Input handlers collapse keyboard/touch/click controls onto the same three movement checks.
 	var left = function() {
@@ -1015,6 +1048,7 @@ var RingingPractice = function( options ) {
 	 * Calling destroy more than once is safe.
 	 */
 	this.destroy = function() {
+		resizeObserver.disconnect();
 		going = false;
 		canvasPaused = true;
 		stopAnimation();
