@@ -34,7 +34,8 @@ ready(function() {
             option_stage = parseInt( document.getElementById( 'practice_chooser_stage' ).value, 10 ),
             option_notation = PlaceNotation.parse( PlaceNotation.expand( document.getElementById( 'practice_chooser_notation' ).value, option_stage ), option_stage ),
             option_following = parseInt( practice_chooser_bell.querySelector( 'li.active input' ).value, 10 ) - 1,
-            option_stopAtMidTouchRounds = document.getElementById( 'practice_chooser_stopAtMidTouchRounds_checkbox' ).checked;
+            option_stopAtMidTouchRounds = document.getElementById( 'practice_chooser_stopAtMidTouchRounds_checkbox' ).checked,
+            option_showHints = document.getElementById( 'practice_chooser_showHints' ).checked;
 
         // Read off rule offs
         var option_ruleOffs = {};
@@ -97,6 +98,7 @@ ready(function() {
             ruleOffs: option_ruleOffs,
             introduction: true,
             score: true,
+            showHints: option_showHints,
             thatsAll: (option_leadOrCourse === 'course')? "That's all!" : ' ',
             finishRow: option_finishRow,
             placeStarts: { from: 0, every: option_notation.length },

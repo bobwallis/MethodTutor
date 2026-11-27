@@ -1,6 +1,7 @@
 import PlaceNotation from './PlaceNotation.js';
 import Canvas from './Canvas.js';
 import MeasureCanvasTextOffset from './MeasureCanvasTextOffset.js';
+import Text from './Text.js';
 
 /**
  * Canvas-based ringing tutor runtime.
@@ -11,6 +12,7 @@ import MeasureCanvasTextOffset from './MeasureCanvasTextOffset.js';
  * - Precompute rows and bell positions from parsed notation.
  * - Animate movement/scrolling on demand, sleeping while paused or settled.
  * - Track score/progress and input feedback while following a selected bell.
+ * - Cache and display optional work hints after an idle period.
  * - Release animation and event handlers through destroy() when leaving the tutor.
  *
  * The runtime is intentionally front-loaded: expensive parsing, row generation,
@@ -155,6 +157,7 @@ var RingingPractice = function( options ) {
 			going = false;
 			canvasPaused = true;
 			stopAnimation();
+			hideHint();
 			buttons.show();
 			pauseButton.hide();
 			scoreboard.hide();
@@ -201,6 +204,7 @@ var RingingPractice = function( options ) {
 				canvas.element.className = 'visible';
 				draw();
 				requestStep();
+				scheduleHint();
 			}
 		};
 		options.buttons.unshift( {
@@ -520,6 +524,65 @@ var RingingPractice = function( options ) {
 		}
 		return positions;
 	} );
+	// Build an array of text hints for each row, if hints are enabled
+	var hintRows = options.showHints ? Text.fromRows( rows, following ).coreRows : null,
+		hintCanvases = new Map(),
+		hintTimer,
+		hintActive = false,
+		hintOpacity = 0,
+		hintFadeStart = null,
+		previousHintRect = null,
+		hintLineColor;
+	if( hintRows ) {
+		// Mix the followed bell's colour 20% with white for an opaque hint line
+		var colorCanvas = new Canvas( { id: 'hintColor', width: 1, height: 1, scale: 1 } );
+		colorCanvas.context.fillStyle = options.lines[following].color;
+		colorCanvas.context.fillRect( 0, 0, 1, 1 );
+		hintLineColor = 'rgb(' + Array.from( colorCanvas.context.getImageData( 0, 0, 1, 1 ).data.slice( 0, 3 ), function( c ) {
+			return Math.round( 255 - (255 - c)*0.2 );
+		} ).join( ',' ) + ')';
+		// Set the font on the main context so it can be used to measure hint widths
+		canvas.context.font = '14px Roboto, sans-serif';
+		hintRows.forEach( function( text ) {
+			// Only render each distinct description once
+			if( hintCanvases.has( text ) ) { return; }
+			// Size the cache canvas to the text plus padding, capped to the drawing width
+			var width = Math.min( canvasWidth - 16, Math.ceil( canvas.context.measureText( text ).width ) + 16 ),
+				hintCanvas = new Canvas( { id: 'hint', width: width, height: 24 } ),
+				hintContext = hintCanvas.context;
+			// Semi-opaque background so the hint stays legible over guide lines
+			hintContext.fillStyle = 'rgba(255,255,255,0.9)';
+			hintContext.fillRect( 0, 0, width, 24 );
+			// Centred text, squeezed to fit if it would overflow
+			hintContext.font = '14px Roboto, sans-serif';
+			hintContext.fillStyle = '#002856';
+			hintContext.textAlign = 'center';
+			hintContext.textBaseline = 'middle';
+			hintContext.fillText( text, width/2, 12, width - 16 );
+			hintCanvases.set( text, hintCanvas );
+		} );
+	}
+
+	var hideHint = function() {
+		window.clearTimeout( hintTimer );
+		hintTimer = undefined;
+		if( hintActive ) {
+			hintActive = false;
+			draw();
+		}
+	};
+	var scheduleHint = function() {
+		hideHint();
+		if( hintRows && going && !finished ) {
+			hintTimer = window.setTimeout( function() {
+				hintTimer = undefined;
+				hintActive = true;
+				hintOpacity = 0;
+				hintFadeStart = null;
+				requestStep();
+			}, 2000 );
+		}
+	};
 
 	// Mutable runtime state consumed by input handlers, step(), and draw().
 	// `currentRow` is fractional while a move is being animated; `targetRow` advances only
@@ -537,6 +600,7 @@ var RingingPractice = function( options ) {
 	// Reset run state to the beginning of the selected touch.
 	var setup = function() {
 		stopAnimation();
+		hideHint();
 		currentPos = bellPositions[0][following];
 		nextPos    = bellPositions[1][following];
 		currentRow = 0;
@@ -571,6 +635,7 @@ var RingingPractice = function( options ) {
 		else {
 			nextPos = bellPositions[targetRow+1][following];
 		}
+		scheduleHint();
 		requestStep();
 	};
 
@@ -590,7 +655,7 @@ var RingingPractice = function( options ) {
 	var rowMoveDuration = changeSpeed;
 	var requestStep = function() {
 		if( animationFrame === undefined && !canvasPaused && !events.signal.aborted &&
-			(currentRow < targetRow || dotY > canvasHeight/2) ) {
+			(currentRow < targetRow || dotY > canvasHeight/2 || (hintActive && hintOpacity < 1)) ) {
 			previousTimestamp = null;
 			animationFrame = window.requestAnimationFrame( step );
 		}
@@ -615,10 +680,16 @@ var RingingPractice = function( options ) {
 				dotY   = Math.min( canvasHeight - 28 - (fillTextCache_messagesText.byRow.length>0? 20 : 0), Math.max( canvasHeight/2, dotY - Math.max(0.05, (timestamp - previousTimestamp)*(canvasHeight/(rowMoveDuration*10))*Math.pow((dotY-(canvasHeight/2))/(canvasHeight/2), 2) ) ));
 				redrawNeeded = true;
 			}
+			// Fade the hint in over 300ms once it becomes active
+			if( hintActive && hintOpacity < 1 ) {
+				if( hintFadeStart === null ) { hintFadeStart = timestamp; }
+				hintOpacity = Math.min( 1, (timestamp - hintFadeStart) / 300 );
+				redrawNeeded = true;
+			}
 			if( redrawNeeded ) { draw(); }
 		}
 		previousTimestamp = timestamp;
-		if( !canvasPaused && (currentRow < targetRow || dotY > canvasHeight/2) ) {
+		if( !canvasPaused && (currentRow < targetRow || dotY > canvasHeight/2 || (hintActive && hintOpacity < 1)) ) {
 			animationFrame = window.requestAnimationFrame( step );
 		}
 		else {
@@ -644,6 +715,11 @@ var RingingPractice = function( options ) {
 		var introductionVisible = hasIntroduction && dotY - currentRow*rowHeight > 0,
 			clearIntroduction = introductionVisible || previousIntroductionVisible || hasAdditionalText || (finished && options.thatsAll);
 		context.clearRect( clearIntroduction? introductionClearLeft : clearLeft, 0, clearIntroduction? introductionClearWidth : clearWidth, canvasHeight );
+		// Hints can extend outside the normal line-clearing area.
+		if( previousHintRect ) {
+			context.clearRect( previousHintRect.x, previousHintRect.y, previousHintRect.width, previousHintRect.height );
+			previousHintRect = null;
+		}
 		previousIntroductionVisible = introductionVisible;
 
 		// Draw background guides
@@ -786,16 +862,43 @@ var RingingPractice = function( options ) {
 			}
 		}
 
-		// Draw the followed bell last so it stays visually prominent over guide lines/messages.
+		// Draw the followed bell over the guide lines.
 		comingFromPosition = currentRowFloorPositions[following];
 		goingToPosition    = currentRowCeilPositions[following];
 		x = paddingForLeftMostPosition + (bellWidth * ((currentRow == currentRowCeil)? goingToPosition : comingFromPosition + (currentRowFraction*(goingToPosition - comingFromPosition)) ));
 		y = dotY;
+		// While a hint is shown, draw a faint line halfway towards the next position
+		if( hintActive && typeof bellPositions[targetRow+1] !== 'undefined' ) {
+			var hintLineX = paddingForLeftMostPosition + (bellWidth * bellPositions[targetRow+1][following]);
+			context.setLineDash( [] );
+			context.lineCap     = 'round';
+			context.strokeStyle = hintLineColor;
+			context.lineWidth   = options.lines[following].width;
+			context.globalAlpha = hintOpacity;
+			context.beginPath();
+			context.moveTo( x, y );
+			context.lineTo( x + (hintLineX - x)/2, y + rowHeight/2 );
+			context.stroke();
+			context.globalAlpha = 1;
+		}
 		context.fillStyle = options.lines[following].color;
 		context.beginPath();
 		context.arc( x, y, 4, 0, Math.PI*2, true );
 		context.closePath();
 		context.fill();
+		// Draw the cached hint below the dot, within the upper half of the space beneath it
+		if( hintActive ) {
+			var hintCanvas = hintCanvases.get( hintRows[targetRow] ),
+				halfSpace = (canvasHeight - y) / 2;
+			if( hintCanvas.height + 6 <= halfSpace ) {
+				var hintX = Math.max( 0, Math.min( canvasWidth - hintCanvas.width, x - hintCanvas.width/2 ) ),
+					hintY = Math.floor( (y + Math.min( 15, halfSpace - hintCanvas.height )) * canvas.scale ) / canvas.scale;
+				context.globalAlpha = hintOpacity;
+				context.drawImage( hintCanvas.element, snapToDevicePixel(hintX), hintY, hintCanvas.width, hintCanvas.height );
+				context.globalAlpha = 1;
+				previousHintRect = { x: Math.floor(hintX), y: Math.floor(hintY), width: hintCanvas.width + 2, height: hintCanvas.height + 2 };
+			}
+		}
 
 		// Draw messages
 		if( fillTextCache_messagesText.byRow.length > 0 && (typeof fillTextCache_messagesText.byRow[currentRowFloor] !== 'undefined' || typeof fillTextCache_messagesText.byRow[currentRowCeil] !== 'undefined') ) {
@@ -915,6 +1018,7 @@ var RingingPractice = function( options ) {
 		going = false;
 		canvasPaused = true;
 		stopAnimation();
+		hideHint();
 		events.abort();
 	};
 
@@ -928,6 +1032,7 @@ var RingingPractice = function( options ) {
 		controls.activate();
 		scoreboard.show();
 		canvas.element.className = 'visible';
+		scheduleHint();
 	}
 	draw();
 };

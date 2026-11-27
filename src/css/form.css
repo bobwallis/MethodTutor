@@ -135,7 +135,8 @@ p {
 }
 
 @media (forced-colors: none) {
-    #practice_chooser_stopAtMidTouchRounds_checkbox {
+    #practice_chooser_stopAtMidTouchRounds_checkbox,
+    #practice_chooser_showHints {
         appearance: none;
         position: relative;
         box-sizing: border-box;
@@ -183,7 +184,9 @@ p {
 
     @media (prefers-reduced-motion: reduce) {
         #practice_chooser_stopAtMidTouchRounds_checkbox,
-        #practice_chooser_stopAtMidTouchRounds_checkbox::before {
+        #practice_chooser_stopAtMidTouchRounds_checkbox::before,
+        #practice_chooser_showHints,
+        #practice_chooser_showHints::before {
             transition: none;
         }
     }
