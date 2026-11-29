@@ -51,13 +51,15 @@ ready(function() {
             huntBells = PlaceNotation.huntBells( option_notation, option_stage );
         for( i = 0; i < option_stage; ++i ) {
             if( huntBells.indexOf( i ) !== -1 ) {
-                option_lines[i] = { color: '#D11', width: 2 };
+                option_lines[i] = { color: '#D11', darkColor: '#ff7070', width: 2 };
             }
             else {
                 option_lines[i] = null
             }
         }
-        option_lines[option_following] = { color: (huntBells.indexOf( option_following ) !== -1)? '#D11' : '#11D', width: 4 };
+        option_lines[option_following] = (huntBells.indexOf( option_following ) !== -1)?
+            { color: '#D11', darkColor: '#ff7070', width: 4 } :
+            { color: '#11D', darkColor: '#80b3ff', width: 4 };
 
         // Work out how many changes make up a full course (rounds at a lead boundary).
         var option_finishRow = option_notation.length;

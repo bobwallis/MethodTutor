@@ -37,6 +37,7 @@ p {
     height: 32px;
 
     & li {
+        position: relative;
         flex: 1;
         line-height: 32px;
         font-size: 11px;
@@ -44,7 +45,13 @@ p {
         transition: background-color .2s cubic-bezier(0.23, 1, 0.32, 1);
 
         & input {
-            display: none;
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
         }
 
         & label {
@@ -55,6 +62,41 @@ p {
             padding: 0 12px;
             line-height: 32px;
             cursor: pointer;
+            position: relative;
+
+            &::after {
+                content: "";
+                position: absolute;
+                bottom: 2px;
+                left: 50%;
+                transform: translateX(-50%);
+                width: 50%;
+                max-width: 32px;
+                height: 2px;
+                border-radius: 2px;
+                background-color: var(--selector-indicator);
+                visibility: hidden;
+            }
+        }
+
+        &.active label::after {
+            visibility: visible;
+        }
+
+        & input:focus-visible + label {
+            outline: 2px solid var(--selector-indicator);
+            outline-offset: -2px;
+        }
+
+        @media (forced-colors: active) {
+            &.active label::after {
+                background-color: Highlight;
+                forced-color-adjust: none;
+            }
+
+            & input:focus-visible + label {
+                outline-color: Highlight;
+            }
         }
     }
 }
@@ -125,7 +167,7 @@ p {
         width: auto;
         height: auto;
         margin: 0;
-        accent-color: var(--accent);
+        accent-color: var(--control-accent);
     }
 
     & label {
@@ -136,7 +178,8 @@ p {
 
 @media (forced-colors: none) {
     #practice_chooser_stopAtMidTouchRounds_checkbox,
-    #practice_chooser_showHints {
+    #practice_chooser_showHints,
+    .checkbox_wrapper input.theme_switch {
         appearance: none;
         position: relative;
         box-sizing: border-box;
@@ -157,13 +200,13 @@ p {
             width: 14px;
             height: 14px;
             border-radius: 50%;
-            background-color: var(--accent);
+            background-color: var(--control-accent);
             transition: transform .2s ease, background-color .2s ease;
         }
 
         &:checked {
-            border-color: var(--accent);
-            background-color: var(--accent);
+            border-color: var(--control-accent);
+            background-color: var(--control-accent);
 
             &::before {
                 background-color: var(--white);
@@ -186,7 +229,9 @@ p {
         #practice_chooser_stopAtMidTouchRounds_checkbox,
         #practice_chooser_stopAtMidTouchRounds_checkbox::before,
         #practice_chooser_showHints,
-        #practice_chooser_showHints::before {
+        #practice_chooser_showHints::before,
+        .theme_switch,
+        .theme_switch::before {
             transition: none;
         }
     }
@@ -215,12 +260,12 @@ input[type="submit"], input[type="reset"], input[type="button"], button {
 }
 
 input[type="submit"], input[type="button"], button {
-    background-color: color-mix(in srgb, var(--accent) 95%, white);
+    background-color: var(--button-background);
     color: var(--accent-text);
 
     &:hover {
-        background-color: var(--accent);
-        color: var(--white);
+        background-color: var(--button-hover-background);
+        color: var(--button-hover-text);
     }
 }
 

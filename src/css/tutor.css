@@ -33,6 +33,14 @@
     height: calc(100dvh - env(titlebar-area-height, 36px));
     box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.24);
 
+    &::after {
+        content: "";
+        position: absolute;
+        inset: 0 0 30px;
+        border-inline: 1px solid var(--tutor-edge);
+        pointer-events: none;
+    }
+
     & canvas {
         opacity: 0;
         transition: opacity .2s cubic-bezier(0.23, 1, 0.32, 1);
@@ -102,9 +110,9 @@
         pointer-events: none;
         top: 0;
         left: 0;
-        background-color: rgba(255,255,255,0.8);
+        background-color: var(--overlay-background);
         border-bottom: 1px solid var(--lighter-grey);
-        backdrop-filter: blur(2px);
+        backdrop-filter: var(--overlay-filter);
         width: 100%;
         height: 120px;
         box-sizing: border-box;
@@ -136,7 +144,7 @@
             font-size: 12px;
             line-height: 30px;
             height: 30px;
-            background-color: var(--accent);
+            background-color: var(--control-accent);
             margin: 10px;
             color: var(--accent-text);
             border-radius: 3px;
@@ -148,8 +156,8 @@
             cursor: default;
 
             &:hover {
-                background-color: var(--accent);
-                color: var(--white);
+                background-color: var(--button-hover-background);
+                color: var(--button-hover-text);
             }
 
             &.plain {
@@ -225,14 +233,14 @@
     }
 
     & .practice_errorFlash_left {
-        background-image: radial-gradient(circle farthest-corner at 5% 100%, var(--red), transparent);
+        background-image: radial-gradient(circle farthest-corner at 5% 100%, var(--error-flash), transparent);
     }
 
     & .practice_errorFlash_down {
-        background-image: radial-gradient(circle farthest-corner at 50% 100%, var(--red), transparent);
+        background-image: radial-gradient(circle farthest-corner at 50% 100%, var(--error-flash), transparent);
     }
 
     & .practice_errorFlash_right {
-        background-image: radial-gradient(circle farthest-corner at 95% 100%, var(--red), transparent);
+        background-image: radial-gradient(circle farthest-corner at 95% 100%, var(--error-flash), transparent);
     }
 }

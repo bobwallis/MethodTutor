@@ -7,13 +7,13 @@ import ready from '../lib/ready.js';
  * place-bell availability when stage changes.
  */
 ready(function() {
-    // Listen for changes to the pill selectors
+    // Keep selection styling in sync for both pointer and native keyboard input.
     var radios = document.querySelectorAll( 'ul.tab_group input[type=radio]' );
     for( var i = 0; i < radios.length; i++ ) {
-        radios[i].addEventListener( 'click', function( e ) {
-            for( var node = e.target.parentElement.parentElement.firstChild; node && node.nodeType === 1; node = node.nextElementSibling || node.nextSibling ) {
+        radios[i].addEventListener( 'change', function( e ) {
+            e.target.parentElement.parentElement.querySelectorAll( 'li' ).forEach( function( node ) {
                 node.classList.remove( 'active' );
-            }
+            } );
             e.target.parentElement.classList.add( 'active' );
         } );
     }
@@ -27,8 +27,7 @@ ready(function() {
         practice_chooser_bell.className = 'tab_group _'+newStage;
         // If the currently selected place bell has fallen off the end then reset to the heaviest bell available
         if( newStage < currentPlaceBell ) {
-            var event = new MouseEvent( 'click', { view: window, bubbles: true, cancelable: true } );
-            practice_chooser_bell.querySelector( 'input#practice_chooser_bell_'+newStage ).dispatchEvent( event );
+            practice_chooser_bell.querySelector( 'input#practice_chooser_bell_'+newStage ).click();
         }
     } );
 

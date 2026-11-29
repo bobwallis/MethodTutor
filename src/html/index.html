@@ -2,11 +2,25 @@
 <html lang="en" data-age="{{DATE}}">
 	<head>
     <title>Method Tutor</title>
-    <meta name="theme-color" content="#F3F3F3" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#121212" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#F3F3F3" id="themeColor">
     <meta name="description" content="An interactive tutor to help with learning bellringing methods.">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>
+      (function() {
+        var theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        try {
+          var savedTheme = JSON.parse(localStorage.getItem('mt_setting_theme'));
+          if (savedTheme === 'light' || savedTheme === 'dark') {
+            theme = savedTheme;
+          }
+        } catch (error) {
+          console.warn('Could not read the saved theme:', error);
+        }
+        document.documentElement.dataset.theme = theme;
+        document.getElementById('themeColor').content = theme === 'dark' ? '#000000' : '#F3F3F3';
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="alternate icon" href="favicon.ico">
     <link rel="apple-touch-icon" href="appicon-180x180.png">
@@ -15,10 +29,25 @@
     <link rel="manifest" href="manifest.json">
 	</head>
 	<body>
-    <!-- App header and global about toggle -->
+    <noscript>
+      <style>body > :not(noscript) { display: none !important; }</style>
+      <div class="javascript_required">
+        <p>Enable JavaScript in your browser and reload this page to use Method Tutor.</p>
+      </div>
+    </noscript>
+    <!-- App header and global theme/about toggles -->
     <header id="head">
       <h1>Method&nbsp;Tutor</h1>
-      <img id="aboutButton" src="about.svg" alt="?" title="About">
+      <div class="header_theme">
+        <input type="checkbox" class="theme_switch" id="header_theme" aria-label="Dark mode">
+        <label for="header_theme" title="Switch to dark mode">
+          <span class="header_icon theme_icon_light" aria-hidden="true"></span>
+          <span class="header_icon theme_icon_dark" aria-hidden="true"></span>
+        </label>
+      </div>
+      <button id="aboutButton" type="button" aria-label="About" title="About">
+        <span class="header_icon about_icon" aria-hidden="true"></span>
+      </button>
     </header>
     <!-- Step 1: method lookup and basic method metadata -->
     <section id="selectMethod" class="up">
@@ -59,8 +88,8 @@
       <h3>...</h3>
       <input id="practice_chooser_stopAtMidTouchRounds" name="practice_chooser_stopAtMidTouchRounds" type="hidden">
       <h4>Starting&nbsp;Place&nbsp;Bell</h4>
-      <ul id="practice_chooser_bell" class="tab_group _6" title="Pick which bell you want to follow">
-        <li class="_3 _4 _5 _6 _7 _8 _9 _10 _11 _12"><input type="radio" name="practice_chooser_bell" id="practice_chooser_bell_1" value="1" checked="checked"><label for="practice_chooser_bell_1">1</label></li>
+      <ul id="practice_chooser_bell" class="tab_group _6" role="radiogroup" aria-label="Starting place bell" title="Pick which bell you want to follow">
+        <li class="_3 _4 _5 _6 _7 _8 _9 _10 _11 _12"><input type="radio" name="practice_chooser_bell" id="practice_chooser_bell_1" value="1"><label for="practice_chooser_bell_1">1</label></li>
         <li class="_3 _4 _5 _6 _7 _8 _9 _10 _11 _12 active"><input type="radio" name="practice_chooser_bell" id="practice_chooser_bell_2" value="2" checked="checked"><label for="practice_chooser_bell_2">2</label></li>
         <li class="_3 _4 _5 _6 _7 _8 _9 _10 _11 _12"><input type="radio" name="practice_chooser_bell" id="practice_chooser_bell_3" value="3"><label for="practice_chooser_bell_3">3</label></li>
         <li class="_4 _5 _6 _7 _8 _9 _10 _11 _12"><input type="radio" name="practice_chooser_bell" id="practice_chooser_bell_4" value="4"><label for="practice_chooser_bell_4">4</label></li>
@@ -74,11 +103,15 @@
         <li class="_12"><input type="radio" name="practice_chooser_bell" id="practice_chooser_bell_12" value="12"><label for="practice_chooser_bell_12">T</label></li>
       </ul>
       <h4>Length</h4>
-      <ul id="practice_chooser_leadOrCourse" class="tab_group">
+      <ul id="practice_chooser_leadOrCourse" class="tab_group" role="radiogroup" aria-label="Length">
         <li><input type="radio" name="practice_chooser_leadOrCourse" id="practice_chooser_leadOrCourse_lead" value="lead"><label for="practice_chooser_leadOrCourse_lead" title="Practice one lead only.">Single Lead</label></li>
         <li class="active"><input type="radio" name="practice_chooser_leadOrCourse" id="practice_chooser_leadOrCourse_course" value="course" checked="checked"><label for="practice_chooser_leadOrCourse_course" title="Practice a full plain course.">Plain Course</label></li>
       </ul>
       <h4>Ohter&nbsp;Options</h4>
+      <div class="checkbox_wrapper">
+        <input type="checkbox" class="theme_switch" id="options_theme">
+        <label for="options_theme">Dark mode</label>
+      </div>
       <div class="checkbox_wrapper">
         <input type="checkbox" id="practice_chooser_stopAtMidTouchRounds_checkbox">
         <label for="practice_chooser_stopAtMidTouchRounds_checkbox" title="Stop at rounds if it occurs away from the end of a block">Stop at mid-touch rounds</label>

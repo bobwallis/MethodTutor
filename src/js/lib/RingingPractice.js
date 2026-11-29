@@ -278,230 +278,254 @@ var RingingPractice = function( options ) {
 	})();
 
 
-	// Build off-screen canvases for labels, overlays, and messages before animation starts.
-	// draw() then reuses these canvases rather than issuing many text layout calls per frame.
-	if( hasHBIndicator ) {
-		var fillTextCache_hbIndicator = function( char ) {
-			var cacheCanvas = new Canvas( {
-				id: 'cc'+char,
-				width: 16,
-				height: 16
-			} );
-			var context = cacheCanvas.context;
-			var hMetrics = MeasureCanvasTextOffset( 16, '12px Roboto, sans-serif', char );
-			context.fillStyle = '#999';
-			context.textAlign = 'center';
-			context.textBaseline = 'middle';
-			context.font = '12px Roboto, sans-serif';
-			context.fillText( char, 8 + hMetrics.x, 8 + hMetrics.y );
-			// Check if the clearance rectangle needs to be increase
-			if( paddingForLeftMostPosition-bellWidth-8 < clearLeft ) {
-				clearWidth = Math.floor( clearWidth + clearLeft - (paddingForLeftMostPosition-bellWidth-8) );
-				clearLeft = Math.floor( Math.max( 0, paddingForLeftMostPosition-bellWidth-8 ) );
-			}
-			return cacheCanvas;
+	var canvasColors;
+	var readCanvasColors = function() {
+		var style = getComputedStyle( document.documentElement );
+		return {
+			text: style.getPropertyValue( '--canvas-text' ).trim(),
+			muted: style.getPropertyValue( '--canvas-muted' ).trim(),
+			guide: style.getPropertyValue( '--canvas-guide' ).trim(),
+			halo: style.getPropertyValue( '--canvas-halo' ).trim(),
+			hintBackground: style.getPropertyValue( '--canvas-hint-background' ).trim(),
+			hintMix: Number( style.getPropertyValue( '--canvas-hint-mix' ) ),
+			accent: style.getPropertyValue( '--accent' ).trim()
 		};
-		var fillTextCache_hIndicator = fillTextCache_hbIndicator( 'H' );
-		var fillTextCache_bIndicator = fillTextCache_hbIndicator( 'B' );
-	}
-	if( hasPlaceStarts ) {
-		var fillTextCache_placeStarts = ( function() {
-			var x, y;
+	};
+	var lineColor = function( line ) {
+		return document.documentElement.dataset.theme === 'dark' && line.darkColor? line.darkColor : line.color;
+	};
+	var fillTextCache_hIndicator, fillTextCache_bIndicator, fillTextCache_placeStarts,
+		fillTextCache_guides, fillTextCache_introduction, fillTextCache_thatsAll,
+		fillTextCache_thatsAllFinished, fillTextCache_messagesText, fillTextCache_overlayMessagesText,
+		hasAdditionalText, introductionClearLeft, introductionClearRight, introductionClearWidth;
+
+	// Rebuild color-dependent off-screen canvases only when the theme changes.
+	var buildTextCaches = function() {
+		if( hasHBIndicator ) {
+			var fillTextCache_hbIndicator = function( char ) {
+				var cacheCanvas = new Canvas( {
+					id: 'cc'+char,
+					width: 16,
+					height: 16
+				} );
+				var context = cacheCanvas.context;
+				var hMetrics = MeasureCanvasTextOffset( 16, '12px Roboto, sans-serif', char );
+				context.fillStyle = canvasColors.muted;
+				context.textAlign = 'center';
+				context.textBaseline = 'middle';
+				context.font = '12px Roboto, sans-serif';
+				context.fillText( char, 8 + hMetrics.x, 8 + hMetrics.y );
+				// Check if the clearance rectangle needs to be increase
+				if( paddingForLeftMostPosition-bellWidth-8 < clearLeft ) {
+					clearWidth = Math.floor( clearWidth + clearLeft - (paddingForLeftMostPosition-bellWidth-8) );
+					clearLeft = Math.floor( Math.max( 0, paddingForLeftMostPosition-bellWidth-8 ) );
+				}
+				return cacheCanvas;
+			};
+			fillTextCache_hIndicator = fillTextCache_hbIndicator( 'H' );
+			fillTextCache_bIndicator = fillTextCache_hbIndicator( 'B' );
+		}
+		if( hasPlaceStarts ) {
+			fillTextCache_placeStarts = ( function() {
+				var x, y;
+				var cacheCanvas = new Canvas( {
+					id: 'cc0',
+					width: 22*stage,
+					height: 22
+				} );
+				var context = cacheCanvas.context;
+				var placeStartTextMetrics = MeasureCanvasTextOffset( 16, '12px Roboto, sans-serif', '0' );
+				context.strokeStyle = lineColor( options.lines[following] );
+				context.fillStyle   = canvasColors.text;
+				context.lineWidth   = 1.5;
+				context.setLineDash( [] );
+				context.font = '12px Roboto, sans-serif';
+				context.textAlign = 'center';
+				context.textBaseline = 'middle';
+				for( var i = 0; i < stage; ++i ) {
+					x = (i+0.5)*22;
+					y = 11;
+					context.fillText( PlaceNotation.bellToChar( i ), x + placeStartTextMetrics.x, y + placeStartTextMetrics.y );
+					context.beginPath();
+					context.arc( x, y, 8, 0, Math.PI*2, true );
+					context.closePath();
+					context.stroke();
+				}
+				// Check if the clearance rectangle needs to be increase
+				clearWidth = Math.floor( Math.max( clearWidth, paddingForLeftMostPosition + (stage*bellWidth) + 16 - clearLeft ) );
+				return cacheCanvas;
+			})();
+		}
+		fillTextCache_guides = (function() {
 			var cacheCanvas = new Canvas( {
-				id: 'cc0',
-				width: 22*stage,
+				id: 'cc1',
+				width: canvasWidth,
 				height: 22
 			} );
 			var context = cacheCanvas.context;
-			var placeStartTextMetrics = MeasureCanvasTextOffset( 16, '12px Roboto, sans-serif', '0' );
-			context.strokeStyle = options.lines[following].color;
-			context.fillStyle   = '#333';
-			context.lineWidth   = 1.5;
-			context.setLineDash( [] );
-			context.font = '12px Roboto, sans-serif';
-			context.textAlign = 'center';
+			context.fillStyle    = canvasColors.muted;
+			context.textAlign    = 'center';
 			context.textBaseline = 'middle';
+			context.font         = '12px Roboto, sans-serif';
 			for( var i = 0; i < stage; ++i ) {
-				x = (i+0.5)*22;
-				y = 11;
-				context.fillText( PlaceNotation.bellToChar( i ), x + placeStartTextMetrics.x, y + placeStartTextMetrics.y );
-				context.beginPath();
-				context.arc( x, y, 8, 0, Math.PI*2, true );
-				context.closePath();
-				context.stroke();
+				context.fillText( PlaceNotation.bellToChar( i ), paddingForLeftMostPosition + (i*bellWidth), 11 );
 			}
-			// Check if the clearance rectangle needs to be increase
-			clearWidth = Math.floor( Math.max( clearWidth, paddingForLeftMostPosition + (stage*bellWidth) + 16 - clearLeft ) );
 			return cacheCanvas;
 		})();
-	}
-	var fillTextCache_guides = (function() {
-		var cacheCanvas = new Canvas( {
-			id: 'cc1',
-			width: canvasWidth,
-			height: 22
-		} );
-		var context = cacheCanvas.context;
-		context.fillStyle    = '#999';
-		context.textAlign    = 'center';
-		context.textBaseline = 'middle';
-		context.font         = '12px Roboto, sans-serif';
-		for( var i = 0; i < stage; ++i ) {
-			context.fillText( PlaceNotation.bellToChar( i ), paddingForLeftMostPosition + (i*bellWidth), 11 );
+		var clearLeftWithoutIntroduction = clearLeft,
+			clearWidthWithoutIntroduction = clearWidth;
+		if( hasIntroduction ) {
+			fillTextCache_introduction = (function() {
+				// Create the canvas and set global options
+				var cacheCanvas = new Canvas( {
+					id: 'cc2',
+					width: canvasWidth,
+					height: 90
+				} );
+				var context = cacheCanvas.context;
+				context.strokeStyle  = canvasColors.halo;
+				context.lineWidth    = 6;
+				context.textAlign    = 'center';
+				context.textBaseline = 'middle';
+				// Draw the tutor title
+				if( typeof options.title === 'string' ) {
+					context.font      = '14px Roboto, sans-serif';
+					context.fillStyle = canvasColors.accent;
+					context.strokeText( options.title.toUpperCase(), canvasWidth/2, -10+60/3 );
+					context.fillText( options.title.toUpperCase(), canvasWidth/2, -10+60/3 );
+				}
+				// Then draw the instruction text
+				context.font      = '13px Roboto, sans-serif';
+				context.fillStyle = canvasColors.text;
+				context.strokeText( 'Use the arrow keys or tap the', canvasWidth/2, 10+60*2/4 );
+				context.strokeText( 'screen to navigate. Press \'Esc\'', canvasWidth/2, 10+60*3/4 );
+				context.strokeText( 'or the \'×\' above ↗ to pause.', canvasWidth/2, 10+60 );
+				context.fillText( 'Use the arrow keys or tap the', canvasWidth/2, 10+60*2/4 );
+				context.fillText( 'screen to navigate. Press \'Esc\'', canvasWidth/2, 10+60*3/4 );
+				context.fillText( 'or the \'×\' above ↗ to pause.', canvasWidth/2, 10+60 );
+				// Check if the clearance rectangle needs to be increased
+				// Calculate the width of what we just drew
+				var width = context.measureText( 'screen to navigate. Press \'Esc\'' ).width;
+				context.font = '14px Roboto, sans-serif';
+				width = Math.max( width, context.measureText( options.title.toUpperCase() ).width );
+				// Then increase the global clearance rectangle if needed
+				if( Math.floor((canvasWidth - width)/2) < clearLeft ) {
+					clearWidth = Math.max( width, clearWidth + clearLeft - Math.floor((canvasWidth - width)/2) );
+					clearLeft = Math.floor( Math.max(0, (canvasWidth - width)/2));
+				}
+				clearWidth = Math.floor(Math.min(Math.max(clearWidth, canvasWidth - clearLeft - (canvasWidth-width)/2), canvasWidth - clearLeft));
+				return cacheCanvas;
+			})();
 		}
-		return cacheCanvas;
-	})();
-	var clearLeftWithoutIntroduction = clearLeft,
-		clearWidthWithoutIntroduction = clearWidth;
-	if( hasIntroduction ) {
-		var fillTextCache_introduction = (function() {
-			// Create the canvas and set global options
-			var cacheCanvas = new Canvas( {
-				id: 'cc2',
-				width: canvasWidth,
-				height: 90
-			} );
-			var context = cacheCanvas.context;
-			context.strokeStyle  = 'rgba(255,255,255,0.8)';
-			context.lineWidth    = 6;
-			context.textAlign    = 'center';
-			context.textBaseline = 'middle';
-			// Draw the tutor title
-			if( typeof options.title === 'string' ) {
-				context.font      = '14px Roboto, sans-serif';
-				context.fillStyle = '#002856';
-				context.strokeText( options.title.toUpperCase(), canvasWidth/2, -10+60/3 );
-				context.fillText( options.title.toUpperCase(), canvasWidth/2, -10+60/3 );
-			}
-			// Then draw the instruction text
-			context.font      = '13px Roboto, sans-serif';
-			context.fillStyle = '#333';
-			context.strokeText( 'Use the arrow keys or tap the', canvasWidth/2, 10+60*2/4 );
-			context.strokeText( 'screen to navigate. Press \'Esc\'', canvasWidth/2, 10+60*3/4 );
-			context.strokeText( 'or the \'×\' above ↗ to pause.', canvasWidth/2, 10+60 );
-			context.fillText( 'Use the arrow keys or tap the', canvasWidth/2, 10+60*2/4 );
-			context.fillText( 'screen to navigate. Press \'Esc\'', canvasWidth/2, 10+60*3/4 );
-			context.fillText( 'or the \'×\' above ↗ to pause.', canvasWidth/2, 10+60 );
-			// Check if the clearance rectangle needs to be increased
-			// Calculate the width of what we just drew
-			var width = context.measureText( 'screen to navigate. Press \'Esc\'' ).width;
-			context.font = '14px Roboto, sans-serif';
-			width = Math.max( width, context.measureText( options.title.toUpperCase() ).width );
-			// Then increase the global clearance rectangle if needed
-			if( Math.floor((canvasWidth - width)/2) < clearLeft ) {
-				clearWidth = Math.max( width, clearWidth + clearLeft - Math.floor((canvasWidth - width)/2) );
-				clearLeft = Math.floor( Math.max(0, (canvasWidth - width)/2));
-			}
-			clearWidth = Math.floor(Math.min(Math.max(clearWidth, canvasWidth - clearLeft - (canvasWidth-width)/2), canvasWidth - clearLeft));
-			return cacheCanvas;
-		})();
-	}
-	var introductionClearLeft = clearLeft,
+		introductionClearLeft = clearLeft;
 		introductionClearRight = clearLeft + clearWidth;
-	clearLeft = clearLeftWithoutIntroduction;
-	clearWidth = clearWidthWithoutIntroduction;
-	if( options.thatsAll ) {
-		var fillTextCache_thatsAll = (function() {
-			var cacheCanvas = new Canvas( {
-				id: 'cc3',
-				width: canvasWidth,
-				height: 40
-			} );
-			var context = cacheCanvas.context;
-			context.font         = 'bold 15px Roboto, sans-serif';
-			context.strokeStyle  = 'rgba(255,255,255,0.8)';
-			context.lineWidth    = 4;
-			context.fillStyle    = '#333';
-			context.textAlign    = 'center';
-			context.textBaseline = 'top';
-			var thatsAllString = (typeof options.thatsAll == 'string')? options.thatsAll : "That's all!";
-			context.strokeText( thatsAllString, canvasWidth/2, 0 );
-			context.fillText( thatsAllString, canvasWidth/2, 0 );
-			return cacheCanvas;
-		})();
-		var fillTextCache_thatsAllFinished = (options.score)? false : true; // We'll need to draw on the final score later
-	}
-	var hasAdditionalText = hasHBIndicator;
-	var fillTextCache_messagesText = (function() {
-		var m = {
-			byRow: [],
-			canvases: []
-		},
-			i = 0, width,
-			multiLineMatch = /^(\d+)\-(\d+)$/;
-		for( var prop in options.messages) {
-			hasAdditionalText = true;
-			prop.split( ',' ).forEach( function( pos ) {
-				var multiLineMatchResult = pos.match( multiLineMatch );
-				if( multiLineMatchResult !== null ) {
-					var x = parseInt( multiLineMatchResult[1] ),
-						xLim = parseInt( multiLineMatchResult[2] );
-					while( x <= xLim ) {
-						m.byRow[x] = i;
-						++x;
+		clearLeft = clearLeftWithoutIntroduction;
+		clearWidth = clearWidthWithoutIntroduction;
+		if( options.thatsAll ) {
+			fillTextCache_thatsAll = (function() {
+				var cacheCanvas = new Canvas( {
+					id: 'cc3',
+					width: canvasWidth,
+					height: 40
+				} );
+				var context = cacheCanvas.context;
+				context.font         = 'bold 15px Roboto, sans-serif';
+				context.strokeStyle  = canvasColors.halo;
+				context.lineWidth    = 4;
+				context.fillStyle    = canvasColors.text;
+				context.textAlign    = 'center';
+				context.textBaseline = 'top';
+				var thatsAllString = (typeof options.thatsAll == 'string')? options.thatsAll : "That's all!";
+				context.strokeText( thatsAllString, canvasWidth/2, 0 );
+				context.fillText( thatsAllString, canvasWidth/2, 0 );
+				return cacheCanvas;
+			})();
+			fillTextCache_thatsAllFinished = (options.score)? false : true; // We'll need to draw on the final score later
+		}
+		hasAdditionalText = hasHBIndicator;
+		fillTextCache_messagesText = (function() {
+			var m = {
+				byRow: [],
+				canvases: []
+			},
+				i = 0, width,
+				multiLineMatch = /^(\d+)\-(\d+)$/;
+			for( var prop in options.messages) {
+				hasAdditionalText = true;
+				prop.split( ',' ).forEach( function( pos ) {
+					var multiLineMatchResult = pos.match( multiLineMatch );
+					if( multiLineMatchResult !== null ) {
+						var x = parseInt( multiLineMatchResult[1] ),
+							xLim = parseInt( multiLineMatchResult[2] );
+						while( x <= xLim ) {
+							m.byRow[x] = i;
+							++x;
+						}
 					}
+					else if( !isNaN( parseInt( pos ) ) ) {
+						m.byRow[parseInt( pos )] = i;
+					}
+				} );
+				m.canvases[i] = new Canvas( {
+					id: 'ccm'+i,
+					width: canvasWidth,
+					height: 40
+				} );
+				var context = m.canvases[i].context;
+				context.font         = 'bold 12px Roboto, sans-serif';
+				context.strokeStyle  = canvasColors.halo;
+				context.lineWidth    = 4;
+				context.fillStyle    = canvasColors.text;
+				context.textAlign    = 'center';
+				context.textBaseline = 'top';
+				context.strokeText( options.messages[prop], canvasWidth/2, 0 );
+				context.fillText( options.messages[prop], canvasWidth/2, 0 );
+				++i;
+				// See if we need to increase the amount of the canvas to clear to make sure the text is covered
+				width = context.measureText( options.messages[prop] ).width;
+				if( Math.floor((canvasWidth - width)/2) < clearLeft ) {
+					clearWidth = Math.max( width, clearWidth + clearLeft - Math.floor((canvasWidth - width)/2) );
+					clearLeft = Math.floor( Math.max(0, (canvasWidth - width)/2));
 				}
-				else if( !isNaN( parseInt( pos ) ) ) {
-					m.byRow[parseInt( pos )] = i;
+				clearWidth = Math.floor(Math.min(Math.max(clearWidth, canvasWidth - clearLeft - (canvasWidth-width)/2), canvasWidth - clearLeft));
+			}
+			return m;
+		})();
+		fillTextCache_overlayMessagesText = (function() {
+			var m = [], width;
+			for( var i in options.overlayMessages) {
+				hasAdditionalText = true;
+				m[i] = new Canvas( {
+					id: 'ccom'+i,
+					width: canvasWidth,
+					height: rowHeight
+				} );
+				var context = m[i].context;
+				context.font         = 'bold 12px Roboto, sans-serif';
+				context.strokeStyle  = canvasColors.halo;
+				context.lineWidth    = 4;
+				context.fillStyle    = canvasColors.text;
+				context.textAlign    = 'center';
+				context.textBaseline = 'middle';
+				context.strokeText( options.overlayMessages[i], canvasWidth/2, rowHeight/2 );
+				context.fillText( options.overlayMessages[i], canvasWidth/2, rowHeight/2 );
+				++i;
+				// See if we need to increase the amount of the canvas to clear to make sure the text is covered
+				width = context.measureText( options.overlayMessages[i] ).width;
+				if( Math.floor((canvasWidth - width)/2) < clearLeft ) {
+					clearWidth = Math.max( width, clearWidth + clearLeft - Math.floor((canvasWidth - width)/2) );
+					clearLeft = Math.floor( Math.max(0, (canvasWidth - width)/2));
 				}
-			} );
-			m.canvases[i] = new Canvas( {
-				id: 'ccm'+i,
-				width: canvasWidth,
-				height: 40
-			} );
-			var context = m.canvases[i].context;
-			context.font         = 'bold 12px Roboto, sans-serif';
-			context.strokeStyle  = 'rgba(255,255,255,0.8)';
-			context.lineWidth    = 4;
-			context.fillStyle    = '#333';
-			context.textAlign    = 'center';
-			context.textBaseline = 'top';
-			context.strokeText( options.messages[prop], canvasWidth/2, 0 );
-			context.fillText( options.messages[prop], canvasWidth/2, 0 );
-			++i;
-			// See if we need to increase the amount of the canvas to clear to make sure the text is covered
-			width = context.measureText( options.messages[prop] ).width;
-			if( Math.floor((canvasWidth - width)/2) < clearLeft ) {
-				clearWidth = Math.max( width, clearWidth + clearLeft - Math.floor((canvasWidth - width)/2) );
-				clearLeft = Math.floor( Math.max(0, (canvasWidth - width)/2));
+				clearWidth = Math.floor(Math.min(Math.max(clearWidth, canvasWidth - clearLeft - (canvasWidth-width)/2), canvasWidth - clearLeft));
 			}
-			clearWidth = Math.floor(Math.min(Math.max(clearWidth, canvasWidth - clearLeft - (canvasWidth-width)/2), canvasWidth - clearLeft));
-		}
-		return m;
-	})();
-	var fillTextCache_overlayMessagesText = (function() {
-		var m = [], width;
-		for( var i in options.overlayMessages) {
-			hasAdditionalText = true;
-			m[i] = new Canvas( {
-				id: 'ccom'+i,
-				width: canvasWidth,
-				height: rowHeight
-			} );
-			var context = m[i].context;
-			context.font         = 'bold 12px Roboto, sans-serif';
-			context.strokeStyle  = 'rgba(255,255,255,0.8)';
-			context.lineWidth    = 4;
-			context.fillStyle    = '#333';
-			context.textAlign    = 'center';
-			context.textBaseline = 'middle';
-			context.strokeText( options.overlayMessages[i], canvasWidth/2, rowHeight/2 );
-			context.fillText( options.overlayMessages[i], canvasWidth/2, rowHeight/2 );
-			++i;
-			// See if we need to increase the amount of the canvas to clear to make sure the text is covered
-			width = context.measureText( options.overlayMessages[i] ).width;
-			if( Math.floor((canvasWidth - width)/2) < clearLeft ) {
-				clearWidth = Math.max( width, clearWidth + clearLeft - Math.floor((canvasWidth - width)/2) );
-				clearLeft = Math.floor( Math.max(0, (canvasWidth - width)/2));
-			}
-			clearWidth = Math.floor(Math.min(Math.max(clearWidth, canvasWidth - clearLeft - (canvasWidth-width)/2), canvasWidth - clearLeft));
-		}
-		return m;
-	})();
-	introductionClearRight = Math.max( introductionClearRight, clearLeft + clearWidth );
-	introductionClearLeft = Math.min( introductionClearLeft, clearLeft );
-	var introductionClearWidth = introductionClearRight - introductionClearLeft;
+			return m;
+		})();
+		introductionClearRight = Math.max( introductionClearRight, clearLeft + clearWidth );
+		introductionClearLeft = Math.min( introductionClearLeft, clearLeft );
+		introductionClearWidth = introductionClearRight - introductionClearLeft;
+	};
+	canvasColors = readCanvasColors();
+	buildTextCaches();
 
 	// Precalculate the touch once, either to a requested row count or until a target finish row.
 	// `rows` is the source of truth for score progression, line drawing, and position interpolation.
@@ -534,13 +558,15 @@ var RingingPractice = function( options ) {
 		hintFadeStart = null,
 		previousHintRect = null,
 		hintLineColor;
-	if( hintRows ) {
-		// Mix the followed bell's colour 20% with white for an opaque hint line
+	var buildHintCaches = function() {
+		if( !hintRows ) { return; }
+		hintCanvases.clear();
 		var colorCanvas = new Canvas( { id: 'hintColor', width: 1, height: 1, scale: 1 } );
-		colorCanvas.context.fillStyle = options.lines[following].color;
+		colorCanvas.context.fillStyle = lineColor( options.lines[following] );
 		colorCanvas.context.fillRect( 0, 0, 1, 1 );
 		hintLineColor = 'rgb(' + Array.from( colorCanvas.context.getImageData( 0, 0, 1, 1 ).data.slice( 0, 3 ), function( c ) {
-			return Math.round( 255 - (255 - c)*0.2 );
+			var strength = canvasColors.hintMix === 0? 0.65 : 0.2;
+			return Math.round( canvasColors.hintMix + (c - canvasColors.hintMix)*strength );
 		} ).join( ',' ) + ')';
 		// Set the font on the main context so it can be used to measure hint widths
 		canvas.context.font = '14px Roboto, sans-serif';
@@ -552,17 +578,18 @@ var RingingPractice = function( options ) {
 				hintCanvas = new Canvas( { id: 'hint', width: width, height: 24 } ),
 				hintContext = hintCanvas.context;
 			// Semi-opaque background so the hint stays legible over guide lines
-			hintContext.fillStyle = 'rgba(255,255,255,0.9)';
+			hintContext.fillStyle = canvasColors.hintBackground;
 			hintContext.fillRect( 0, 0, width, 24 );
 			// Centred text, squeezed to fit if it would overflow
 			hintContext.font = '14px Roboto, sans-serif';
-			hintContext.fillStyle = '#002856';
+			hintContext.fillStyle = canvasColors.accent;
 			hintContext.textAlign = 'center';
 			hintContext.textBaseline = 'middle';
 			hintContext.fillText( text, width/2, 12, width - 16 );
 			hintCanvases.set( text, hintCanvas );
 		} );
-	}
+	};
+	buildHintCaches();
 
 	var hideHint = function() {
 		window.clearTimeout( hintTimer );
@@ -728,7 +755,7 @@ var RingingPractice = function( options ) {
 		previousIntroductionVisible = introductionVisible;
 
 		// Draw background guides
-		context.strokeStyle = '#BBB';
+		context.strokeStyle = canvasColors.guide;
 		context.lineWidth   = 0.5;
 		context.setLineDash( [4,3] );
 		context.lineCap     = 'butt';
@@ -751,7 +778,7 @@ var RingingPractice = function( options ) {
 				highlightRuleOffY = null;
 			context.lineWidth = 1;
 			context.setLineDash( [3,1] );
-			context.strokeStyle = '#999';
+			context.strokeStyle = canvasColors.muted;
 			context.beginPath();
 			for( i = going? currentRowFloor+1 : currentRowFloor; y > 0 && i > 0; --i ) {
 				y = dotY - (currentRowFloor-i+currentRowFraction+0.5)*rowHeight;
@@ -767,11 +794,13 @@ var RingingPractice = function( options ) {
 			}
 			context.stroke();
 			if( highlightRuleOffY !== null ) {
-				context.strokeStyle = 'rgba(153,153,153,'+ Math.round(currentRowFraction*10)/10 +')';
+				context.strokeStyle = canvasColors.muted;
+				context.globalAlpha = Math.round(currentRowFraction*10)/10;
 				context.beginPath();
 				context.moveTo( ruleOffLeftX, highlightRuleOffY );
 				context.lineTo( ruleOffRightX, highlightRuleOffY );
 				context.stroke();
+				context.globalAlpha = 1;
 			}
 		}
 
@@ -851,7 +880,7 @@ var RingingPractice = function( options ) {
 				goingToPosition    = currentRowCeilPositions[i];
 				x = paddingForLeftMostPosition + (bellWidth * ((currentRow == currentRowCeil)? goingToPosition : comingFromPosition + (currentRowFraction*(goingToPosition - comingFromPosition)) ));
 				y = dotY;
-				context.strokeStyle = options.lines[i].color;
+				context.strokeStyle = lineColor( options.lines[i] );
 				context.lineWidth   = options.lines[i].width;
 				context.beginPath();
 				context.moveTo( x, y );
@@ -886,7 +915,7 @@ var RingingPractice = function( options ) {
 			context.stroke();
 			context.globalAlpha = 1;
 		}
-		context.fillStyle = options.lines[following].color;
+		context.fillStyle = lineColor( options.lines[following] );
 		context.beginPath();
 		context.arc( x, y, 4, 0, Math.PI*2, true );
 		context.closePath();
@@ -942,6 +971,15 @@ var RingingPractice = function( options ) {
 		}
 	};
 
+	document.addEventListener( 'themechange', function() {
+		canvasColors = readCanvasColors();
+		buildTextCaches();
+		buildHintCaches();
+		context.clearRect( 0, 0, canvasWidth, canvasHeight );
+		previousHintRect = null;
+		draw();
+	}, { signal: events.signal } );
+
 	// Resize the <canvas> if required
 	var pixelRatio = window.devicePixelRatio;
 	var resize = function() {
@@ -991,6 +1029,7 @@ var RingingPractice = function( options ) {
 		}
 	};
 	document.body.addEventListener( 'keydown', function( e ) {
+		if( e.target.classList.contains( 'theme_switch' ) || e.target.id === 'aboutButton' || e.target.closest( 'dialog' ) ) { return; }
 		if( going ) {
 			switch( e.key ) {
 				case 'ArrowLeft':

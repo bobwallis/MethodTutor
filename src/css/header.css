@@ -22,37 +22,115 @@
         padding-left: env(titlebar-area-height, 36px);
         font-size: 12px;
         font-weight: bold;
-        background-image: url(favicon.svg);
-        background-position: calc((env(titlebar-area-height, 36px) - 18px)/2) center;
-        background-size: 18px;
-        background-repeat: no-repeat;
         position: absolute;
         top: 0px;
         right: 0px;
         bottom: 0px;
         left: 0px;
+
+        &::before {
+            content: "";
+            position: absolute;
+            left: calc((env(titlebar-area-height, 36px) - 18px)/2);
+            top: calc((env(titlebar-area-height, 36px) - 18px)/2);
+            width: 18px;
+            height: 18px;
+            background-color: var(--accent);
+            -webkit-mask: url(favicon.svg) center / contain no-repeat;
+            mask: url(favicon.svg) center / contain no-repeat;
+        }
     }
 
     & #aboutButton {
         position: absolute;
-        top: calc((env(titlebar-area-height, 36px) - 20px)/2);
-        right: calc((env(titlebar-area-height, 36px) - 20px)/2);
-        opacity: 0.7;
-        width: 20px;
-        height: 20px;
-        transition: opacity .2s cubic-bezier(0.23, 1, 0.32, 1);
+        top: calc((env(titlebar-area-height, 36px) - 32px)/2);
+        right: calc((env(titlebar-area-height, 36px) - 32px)/2);
+        margin: 0;
+        padding: 0;
+        border: 0;
+        background-color: transparent;
+        color: inherit;
+        box-shadow: none;
         -webkit-app-region: no-drag;
+    }
+
+    & #aboutButton, & .header_theme label {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 32px;
+        height: 32px;
+        border-radius: 3px;
+        cursor: pointer;
+        transition: none;
 
         &:hover {
-            cursor: pointer;
-            opacity: 0.9;
+            background-color: var(--white);
+            color: var(--black);
         }
     }
-}
 
-@media (prefers-color-scheme: dark) {
-    #head {
-        background-color: var(--dark-mode-toolbar);
-        color: var(--lighter-grey);
+    & #aboutButton:focus-visible, & .header_theme input:focus-visible + label {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+    }
+
+    & .header_icon {
+        width: 20px;
+        height: 20px;
+        background-color: currentColor;
+    }
+
+    & .about_icon {
+        -webkit-mask: url(about.svg) center / contain no-repeat;
+        mask: url(about.svg) center / contain no-repeat;
+    }
+
+    @media (forced-colors: active) {
+        & .header_icon {
+            background-color: ButtonText;
+            forced-color-adjust: none;
+        }
+    }
+
+    & .header_theme {
+        position: absolute;
+        right: calc(env(titlebar-area-height, 36px) + 8px);
+        top: 0;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        -webkit-app-region: no-drag;
+
+        & input {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        & .theme_icon_light {
+            display: none;
+            -webkit-mask: url(light_mode.svg) center / contain no-repeat;
+            mask: url(light_mode.svg) center / contain no-repeat;
+        }
+
+        & .theme_icon_dark {
+            -webkit-mask: url(dark_mode.svg) center / contain no-repeat;
+            mask: url(dark_mode.svg) center / contain no-repeat;
+        }
+
+        & input:checked + label {
+            & .theme_icon_light {
+                display: block;
+            }
+
+            & .theme_icon_dark {
+                display: none;
+            }
+        }
     }
 }

@@ -1,9 +1,10 @@
-/* Reusable pill/tab radio-group presentation. */
+/* Segmented radio groups with a persistent bottom indicator for selection. */
 .tab_group {
     display: flex;
     flex-direction: row;
     justify-content: center;
     border-radius: 3px;
+    outline: 1px solid var(--selector-border);
     margin: 0;
     padding: 0;
     height: 36px;
@@ -19,7 +20,8 @@
         text-align: center;
         cursor: pointer;
         border-right: 1px solid var(--light-grey);
-        background-color: var(--lighter-grey);
+        background-color: var(--selector-surface);
+        color: var(--selector-text);
         font-size: 12px;
         transition: all .3s cubic-bezier(0.23, 1, 0.32, 1);
         transition-property: background-color, color;
@@ -35,8 +37,14 @@
             border-bottom-right-radius: 3px;
         }
 
-        &.active, &:hover {
-            background-color: var(--white);
+        &.active {
+            color: var(--selector-selected-text);
+        }
+
+        @media (hover: hover) {
+            &:not(.disabled):hover {
+                background-color: var(--selector-hover);
+            }
         }
 
         &.active, &.correct {
@@ -48,7 +56,7 @@
             color: var(--dark-grey);
 
             &:hover {
-                background-color: var(--lighter-grey);
+                background-color: var(--selector-surface);
             }
         }
     }

@@ -8,9 +8,73 @@
     --lighter-grey: #F3F3F3;
     --white: #FFF;
     --red: #D11;
+    --error-flash: #D11;
     --accent: #002856;
     --accent-text: var(--light-grey);
-    --dark-mode-toolbar: #121212;
+    --control-accent: var(--accent);
+    --button-background: color-mix(in srgb, var(--control-accent) 95%, white);
+    --button-hover-background: var(--control-accent);
+    --button-hover-text: var(--white);
+    --page-background: #fff;
+    --overlay-background: rgba(255,255,255,0.8);
+    --overlay-filter: blur(2px);
+    --tutor-edge: transparent;
+    --selector-surface: #F3F3F3;
+    --selector-border: transparent;
+    --selector-text: #4D4B45;
+    --selector-selected-text: #002856;
+    --selector-hover: #FFF;
+    --selector-indicator: #002856;
+    --link: #29404C;
+    --link-visited: #4C2940;
+    --link-active: #404C29;
+    --link-decoration: #A1C4D0;
+    --canvas-text: #333;
+    --canvas-muted: #999;
+    --canvas-guide: #BBB;
+    --canvas-halo: rgba(255,255,255,0.8);
+    --canvas-hint-background: rgba(255,255,255,0.9);
+    --canvas-hint-mix: 255;
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --black: #e6e6e6;
+    --darker-darker-grey: #dedede;
+    --darker-grey: #bdbdbd;
+    --dark-grey: #a8a8a8;
+    --light-grey: #404040;
+    --lighter-grey: #1b1b1b;
+    --white: #303030;
+    --red: #ff6b6b;
+    --error-flash: #a5222e;
+    --accent: #9dcaff;
+    --accent-text: #101820;
+    --control-accent: #6d9ddb;
+    --button-background: var(--control-accent);
+    --button-hover-background: #9dcaff;
+    --button-hover-text: var(--accent-text);
+    --page-background: #000;
+    --overlay-background: rgba(27,27,27,0.55);
+    --overlay-filter: none;
+    --tutor-edge: #333;
+    --selector-surface: #1b1b1b;
+    --selector-border: #333;
+    --selector-text: #bdbdbd;
+    --selector-selected-text: #e6e6e6;
+    --selector-hover: #000;
+    --selector-indicator: #9dcaff;
+    --link: #a5cfff;
+    --link-visited: #dfb4e8;
+    --link-active: #c3dc9b;
+    --link-decoration: #8db4d4;
+    --canvas-text: #e6e6e6;
+    --canvas-muted: #b0b0b0;
+    --canvas-guide: #777;
+    --canvas-halo: rgba(0,0,0,0.85);
+    --canvas-hint-background: rgba(27,27,27,0.95);
+    --canvas-hint-mix: 0;
 }
 
 /* General CSS */
@@ -21,16 +85,40 @@ html, body {
     font-size: 14px;
     overflow: hidden;
     user-select: none;
+    background-color: var(--page-background);
+    color: var(--black);
+}
+
+.javascript_required {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    padding: 24px;
+    overflow: auto;
+    background-color: var(--page-background);
+    color: var(--black);
+    text-align: center;
+
+    & p {
+        color: inherit;
+        font-size: 14px;
+        line-height: 1.5;
+        padding: 0;
+    }
 }
 
 a {
     text-decoration: underline;
-    text-decoration-color: #A1C4D0;
+    text-decoration-color: var(--link-decoration);
     transition-property: color, text-decoration-color;
     transition-duration: .1s;
 
-    &:link { color: #29404C; }
-    &:visited { color: #4C2940; }
-    &:active { color: #404C29; }
-    &:hover { text-decoration-color: #29404C; }
+    &:link { color: var(--link); }
+    &:visited { color: var(--link-visited); }
+    &:active { color: var(--link-active); }
+    &:hover { text-decoration-color: var(--link); }
 }

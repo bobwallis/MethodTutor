@@ -50,6 +50,7 @@ var Hash = {
         }, 500 );
     },
     update: function( e ) {
+        if( e.target.classList.contains( 'theme_switch' ) ) { return; }
         var currentHash = parseCurrentHash(),
             hashString,
             field;
