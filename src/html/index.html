@@ -78,13 +78,13 @@
         <input id="practice_chooser_notation" name="practice_chooser_notation" type="text" placeholder="" autocomplete="off" autocapitalize="none" title="Enter place notation manually, or let search fill this in for you.">
       </div>
       <p id="practice_chooser_help" class="pulse">Populate stage and place notation either manually or by searching in the name box to&nbsp;proceed</p>
-      <div class="next_button"><button title="Continue to options once place notation is set.">Next ↓</button></div>
+      <div class="next_button"><button title="Continue to options once place notation is set.">Next <span class="chevron" aria-hidden="true"></span></button></div>
       <input id="practice_chooser_ruleOffs" name="practice_chooser_ruleOffs" type="hidden">
       <input id="practice_chooser_allowMethodSelection" name="practice_chooser_allowMethodSelection" type="hidden">
     </section>
     <!-- Step 2: user-specific options before entering tutor mode -->
     <section id="chooseOptions" class="down">
-      <div class="prev_button"><button title="Go back to method selection to change title, stage, or notation.">↑ Set Method</button></div>
+      <div class="prev_button"><button title="Go back to method selection to change title, stage, or notation."><span class="chevron chevron_up" aria-hidden="true"></span> Set Method</button></div>
       <h3>...</h3>
       <input id="practice_chooser_stopAtMidTouchRounds" name="practice_chooser_stopAtMidTouchRounds" type="hidden">
       <h4>Starting&nbsp;Place&nbsp;Bell</h4>
@@ -107,24 +107,33 @@
         <li><input type="radio" name="practice_chooser_leadOrCourse" id="practice_chooser_leadOrCourse_lead" value="lead"><label for="practice_chooser_leadOrCourse_lead" title="Practice one lead only.">Single Lead</label></li>
         <li class="active"><input type="radio" name="practice_chooser_leadOrCourse" id="practice_chooser_leadOrCourse_course" value="course" checked="checked"><label for="practice_chooser_leadOrCourse_course" title="Practice a full plain course.">Plain Course</label></li>
       </ul>
-      <h4>Ohter&nbsp;Options</h4>
-      <div class="checkbox_wrapper">
-        <input type="checkbox" class="theme_switch" id="options_theme">
-        <label for="options_theme">Dark mode</label>
+      <div class="other_options">
+        <h4><button type="button" aria-expanded="false" aria-controls="other_options_panel">
+          <span>Other&nbsp;Options</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </button></h4>
+        <div id="other_options_panel" class="other_options_panel" inert>
+          <div>
+            <div class="checkbox_wrapper">
+              <input type="checkbox" class="theme_switch" id="options_theme">
+              <label for="options_theme">Dark mode</label>
+            </div>
+            <div class="checkbox_wrapper">
+              <input type="checkbox" id="practice_chooser_stopAtMidTouchRounds_checkbox">
+              <label for="practice_chooser_stopAtMidTouchRounds_checkbox" title="Stop at rounds if it occurs away from the end of a block">Stop at mid-touch rounds</label>
+            </div>
+            <div class="checkbox_wrapper">
+              <input type="checkbox" id="practice_chooser_showHints" checked>
+              <label for="practice_chooser_showHints" title="Show the next work after a pause in practice">Show hints</label>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="checkbox_wrapper">
-        <input type="checkbox" id="practice_chooser_stopAtMidTouchRounds_checkbox">
-        <label for="practice_chooser_stopAtMidTouchRounds_checkbox" title="Stop at rounds if it occurs away from the end of a block">Stop at mid-touch rounds</label>
-      </div>
-      <div class="checkbox_wrapper">
-        <input type="checkbox" id="practice_chooser_showHints" checked>
-        <label for="practice_chooser_showHints" title="Show the next work after a pause in practice">Show hints</label>
-      </div>
-      <div class="next_button"><button id="go" title="Start the tutor">Go ↓</button></div>
+      <div class="next_button"><button id="go" title="Start the tutor">Go <span class="chevron" aria-hidden="true"></span></button></div>
     </section>
 		<!-- Step 3: runtime tutor host; RingingPractice mounts inside this container -->
 		<section id="tutor" class="down">
-      <div class="prev_button"><button title="Leave tutor mode and return to options.">↑ Exit</button></div>
+      <div class="prev_button"><button title="Leave tutor mode and return to options.">Exit</button></div>
       <div id="practice_container"></div>
     </section>
     <!-- About dialog content displayed as a native modal from ui/About.js -->

@@ -105,7 +105,7 @@ ready(function() {
             finishRow: option_finishRow,
             placeStarts: { from: 0, every: option_notation.length },
             autostart: true,
-            buttons: [{text: '↑ Exit', className: 'plain', callback: function() { document.querySelector( '#tutor .prev_button button' ).dispatchEvent( new Event( 'click', { bubbles: true } ) ); }}]
+            buttons: [{text: 'Exit', className: 'plain', callback: function() { document.querySelector( '#tutor .prev_button button' ).dispatchEvent( new Event( 'click', { bubbles: true } ) ); }}]
         } );
     } );
 });

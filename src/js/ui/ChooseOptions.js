@@ -3,10 +3,20 @@ import ready from '../lib/ready.js';
 /**
  * Option selection interactions for the second setup screen.
  *
- * Keeps tab-group state classes in sync with selected radios and adapts
- * place-bell availability when stage changes.
+ * Keeps tab-group state classes in sync with selected radios, adapts
+ * place-bell availability when stage changes, and controls the options panel.
  */
 ready(function() {
+    var otherOptions = document.querySelector( '.other_options' ),
+        otherOptionsButton = otherOptions.querySelector( 'button' ),
+        otherOptionsPanel = document.getElementById( 'other_options_panel' );
+    otherOptionsButton.addEventListener( 'click', function() {
+        var expanded = otherOptionsButton.getAttribute( 'aria-expanded' ) !== 'true';
+        otherOptionsButton.setAttribute( 'aria-expanded', String( expanded ) );
+        otherOptionsPanel.inert = !expanded;
+        otherOptions.classList.toggle( 'open', expanded );
+    } );
+
     // Keep selection styling in sync for both pointer and native keyboard input.
     var radios = document.querySelectorAll( 'ul.tab_group input[type=radio]' );
     for( var i = 0; i < radios.length; i++ ) {

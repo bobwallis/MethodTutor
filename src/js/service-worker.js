@@ -3,6 +3,7 @@ var urlsToCache = [
     self.registration.scope,
     self.registration.scope + 'about.svg',
     self.registration.scope + 'app.js',
+    self.registration.scope + 'chevron.svg',
     self.registration.scope + 'dark_mode.svg',
     self.registration.scope + 'down.svg',
     self.registration.scope + 'favicon.svg',

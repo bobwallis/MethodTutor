@@ -176,6 +176,121 @@ p {
     }
 }
 
+.chevron {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    vertical-align: middle;
+    background-color: currentColor;
+    -webkit-mask: url(chevron.svg) center / contain no-repeat;
+    mask: url(chevron.svg) center / contain no-repeat;
+
+    &.chevron_up {
+        position: relative;
+        top: -2px;
+        transform: rotate(180deg);
+    }
+
+    @media (forced-colors: active) {
+        background-color: ButtonText;
+        forced-color-adjust: none;
+    }
+}
+
+.other_options {
+    box-sizing: border-box;
+    margin: 0 auto;
+    max-width: 366px;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    transition: border-color .3s cubic-bezier(0.23, 1, 0.32, 1),
+                background-color .3s cubic-bezier(0.23, 1, 0.32, 1),
+                box-shadow .3s cubic-bezier(0.23, 1, 0.32, 1);
+
+    &:hover:not(.open) {
+        border-color: color-mix(in srgb, var(--light-grey) 45%, transparent);
+    }
+
+    & h4 {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+    }
+
+    & h4 button {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        padding: 10px max(0px, (100% - 340px) / 2);
+        background: transparent;
+        box-shadow: none;
+        color: var(--accent);
+        font: inherit;
+        text-align: left;
+
+        &:focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: -2px;
+        }
+
+        &:hover {
+            background: transparent;
+            color: var(--accent);
+        }
+    }
+
+    & .chevron {
+        flex: none;
+        transition: transform .3s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    &.open {
+        border-color: var(--page-background);
+        box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.24);
+
+        & .chevron {
+            transform: rotate(180deg);
+        }
+
+        & .other_options_panel {
+            grid-template-rows: 1fr;
+        }
+    }
+
+    & .other_options_panel {
+        display: grid;
+        grid-template-rows: 0fr;
+        transition: grid-template-rows .3s cubic-bezier(0.23, 1, 0.32, 1);
+
+        & > div {
+            min-height: 0;
+            overflow: hidden;
+        }
+    }
+
+    & .checkbox_wrapper {
+        margin: 0 max(0px, (100% - 340px) / 2) 12px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &, & .chevron, & .other_options_panel {
+            transition: none;
+        }
+    }
+}
+
+:root[data-theme="dark"] .other_options.open {
+    border-color: var(--selector-border);
+    background-color: var(--selector-surface);
+    box-shadow: none;
+}
+
+#chooseOptions {
+    max-height: calc(100dvh - env(titlebar-area-height, 36px));
+    overflow-y: auto;
+}
+
 @media (forced-colors: none) {
     #practice_chooser_stopAtMidTouchRounds_checkbox,
     #practice_chooser_showHints,
