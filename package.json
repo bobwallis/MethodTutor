@@ -8,7 +8,7 @@
     "url": "git://github.com/bobwallis/MethodTutor.git"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "build:css": "postcss src/css/style.css -o web/style.css --use postcss-import --use postcss-nesting --use postcss-csso --map.inline false",
@@ -34,18 +34,18 @@
     "last 3 versions"
   ],
   "devDependencies": {
-    "autoprefixer": "^10.6.1",
-    "html-minifier-terser": "^7.2.0",
+    "autoprefixer": "^10.7.1",
+    "html-minifier-terser": "^8.0.0",
     "npm-run-all": "^4.1.5",
     "onchange": "^7.1.0",
-    "postcss": "^8.5.28",
+    "postcss": "^8.5.35",
     "postcss-cli": "^12.0.0",
     "postcss-csso": "^6.0.1",
-    "postcss-import": "^17.0.0",
-    "postcss-nesting": "^14.0.2",
+    "postcss-import": "^17.0.1",
+    "postcss-nesting": "^14.0.3",
     "replace-in-file": "^9.0.0",
-    "rollup": "^4.63.5",
+    "rollup": "^5.2.1",
     "svgo": "^4.1.0",
-    "terser": "^5.51.2"
+    "terser": "^5.51.4"
   }
 }

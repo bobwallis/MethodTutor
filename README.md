@@ -38,7 +38,7 @@ If you want to then you can link directly to a particular method by doing [somet
 
 ## Development
 
-I use Visual Studio Code to develop in. The build tools currently require Node.js 22.12.0 or later and NPM.
+I use Visual Studio Code to develop in. The build tools currently require Node.js 22.22.0 or later and NPM.
 
 Source code for the various parts of the project are in the `/src` folder. Edit files, and then run `npm run build` to build and deposit distributable versions into the `/web` folder. To watch for changes and automatically rebuild files, run `npm run watch`.
 
@@ -50,7 +50,7 @@ Run `npm outdated` to check for newer dependency releases.
 
 To update the project's dependencies within their declared version ranges, run `npm update --save-dev`.
 
-Review major-version release notes and compatibility before changing version ranges, especially Node.js engine requirements and options used by the build scripts. After changing ranges, run `npm install` to update `package-lock.json`.
+To update a dependency to the latest release, run `npm install --save-dev <package>@latest`. Review major-version release notes and compatibility before changing version ranges, especially Node.js engine requirements and options used by the build scripts.
 
 The dev container configured under `./.devcontainer` should be upgraded to the latest LTS versions of Debian and Node as part of a major-version review. To refresh container features within their existing major version, delete `.devcontainer/devcontainer-lock.json` and rebuild the container.
 
