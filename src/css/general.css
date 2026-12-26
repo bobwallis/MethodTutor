@@ -1,16 +1,17 @@
 /* Global tokens and base element defaults. */
 :root {
+    --chooser-width: 340px;
     --black: #000;
-    --darker-darker-grey: #4D4B45;
-    --darker-grey: #807D75;
-    --dark-grey: #B0AEA7;
-    --light-grey: #E0DED9;
+    --darker-darker-grey: #323130;
+    --darker-grey: #605E5C;
+    --dark-grey: #605E5C;
+    --light-grey: #D2D0CE;
     --lighter-grey: #F3F3F3;
     --white: #FFF;
     --red: #D11;
     --error-flash: #D11;
     --accent: #002856;
-    --accent-text: var(--light-grey);
+    --accent-text: #FFF;
     --control-accent: var(--accent);
     --button-background: color-mix(in srgb, var(--control-accent) 95%, white);
     --button-hover-background: var(--control-accent);
@@ -20,9 +21,10 @@
     --overlay-filter: blur(2px);
     --tutor-edge: transparent;
     --selector-surface: #F3F3F3;
-    --selector-border: transparent;
-    --selector-text: #4D4B45;
+    --selector-border: #8A8886;
+    --selector-text: #323130;
     --selector-selected-text: #002856;
+    --selector-selected-surface: #FFF;
     --selector-hover: #FFF;
     --selector-indicator: #002856;
     --link: #29404C;
@@ -35,6 +37,7 @@
     --canvas-halo: rgba(255,255,255,0.8);
     --canvas-hint-background: rgba(255,255,255,0.9);
     --canvas-hint-mix: 255;
+    --control-border: #797775;
     color-scheme: light;
 }
 
@@ -60,9 +63,10 @@
     --overlay-filter: none;
     --tutor-edge: #333;
     --selector-surface: #1b1b1b;
-    --selector-border: #333;
+    --selector-border: #777;
     --selector-text: #bdbdbd;
     --selector-selected-text: #e6e6e6;
+    --selector-selected-surface: #000;
     --selector-hover: #000;
     --selector-indicator: #9dcaff;
     --link: #a5cfff;
@@ -75,6 +79,7 @@
     --canvas-halo: rgba(0,0,0,0.85);
     --canvas-hint-background: rgba(27,27,27,0.95);
     --canvas-hint-mix: 0;
+    --control-border: #a8a8a8;
 }
 
 /* General CSS */
@@ -121,4 +126,9 @@ a {
     &:visited { color: var(--link-visited); }
     &:active { color: var(--link-active); }
     &:hover { text-decoration-color: var(--link); }
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }

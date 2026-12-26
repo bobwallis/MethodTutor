@@ -30,7 +30,9 @@ Use the arrow keys on your keyboard, or tap the left/right/bottom side of the sc
 
 Dark mode follows your system setting until you use the sun/moon toggle in the header or the dark mode switch in options. Your choice is then remembered across visits and takes precedence over later system changes.
 
-The header's help and light/dark mode SVGs are from [Google Material Icons](https://github.com/google/material-design-icons), licensed under Apache 2.0. A copy of their license is included in `src/img/light_mode.svg` and preserved in the built output.
+Reduced motion follows your system accessibility setting. Each time practice starts, the tutor checks this preference: when enabled, row movement and scrolling are instant and hints appear without fading. Hint timing, controls, and scoring are unchanged. When using `RingingPractice` directly, pass `reducedMotion: true` to enable this behaviour; the library defaults to normal animation.
+
+The locally bundled UI icons are [Google Material Symbols](https://github.com/google/material-design-icons), licensed under Apache 2.0. [src/img/LICENSE](src/img/LICENSE) lists the covered icons and contains the full license.
 
 If you want to then you can link directly to a particular method by doing [something like this](https://bobwallis.github.io/MethodTutor/#title=Stedman%20Triples&notation=3.1.7.3.1.3%2C1&stage=7&ruleoffs={"from"%3A-3%2C"every"%3A6}). If you do so then I would recommend opening up in a window of size 500 by 650 or so. If you install as a web app then in some browsers you can collapse the titlebar to give the illusion you are running a native application.
 

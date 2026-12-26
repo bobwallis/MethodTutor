@@ -21,6 +21,8 @@ import Text from './Text.js';
  * while retaining fixed bell spacing and the text caches.
  *
  * @param {Object} options Tutor configuration supplied by the UI.
+ * @param {boolean} [options.reducedMotion=false] Snap row movement and scrolling
+ * and show hints without fading.
  */
 var RingingPractice = function( options ) {
 	// Settings
@@ -55,6 +57,9 @@ var RingingPractice = function( options ) {
 	}
 	if( typeof options.autostart !== 'boolean' ) {
 		options.autostart = false;
+	}
+	if( typeof options.reducedMotion !== 'boolean' ) {
+		options.reducedMotion = false;
 	}
 	if( Object.prototype.toString.call(options.buttons) !== '[object Array]' ) {
 		options.buttons = [];
@@ -686,6 +691,14 @@ var RingingPractice = function( options ) {
 	// independently to keep the followed bell near the centre of the screen.
 	var rowMoveDuration = changeSpeed;
 	var requestStep = function() {
+		if( options.reducedMotion && !canvasPaused && !events.signal.aborted ) {
+			stopAnimation();
+			currentRow = targetRow;
+			dotY = canvasHeight/2;
+			if( hintActive ) { hintOpacity = 1; }
+			draw();
+			return;
+		}
 		if( animationFrame === undefined && !canvasPaused && !events.signal.aborted &&
 			(currentRow < targetRow || dotY > canvasHeight/2 || (hintActive && hintOpacity < 1)) ) {
 			previousTimestamp = null;

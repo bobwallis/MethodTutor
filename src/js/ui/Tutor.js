@@ -101,6 +101,7 @@ ready(function() {
             introduction: true,
             score: true,
             showHints: option_showHints,
+            reducedMotion: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches,
             thatsAll: (option_leadOrCourse === 'course')? "That's all!" : ' ',
             finishRow: option_finishRow,
             placeStarts: { from: 0, every: option_notation.length },

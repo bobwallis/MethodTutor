@@ -4,10 +4,13 @@
     border: 0;
     margin: 0;
     top: calc(2*env(titlebar-area-height, 36px));
-    right: calc(2*env(titlebar-area-height, 36px));
+    right: 16px;
     left: auto;
-    width: 320px;
-    max-width: calc(100vw - 2*env(titlebar-area-height, 36px));
+    box-sizing: border-box;
+    width: 360px;
+    max-width: calc(100vw - 32px);
+    max-height: calc(100dvh - 2*env(titlebar-area-height, 36px) - 16px);
+    overflow-y: auto;
     padding: 15px 20px;
     background-color: var(--white);
     color: var(--black);
@@ -94,5 +97,13 @@
 
     #about[open]::backdrop {
         opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #about, #about::backdrop { transition: none; }
+    :root:active-view-transition-type(about-in)::view-transition-group(about-dialog),
+    :root:active-view-transition-type(about-out)::view-transition-group(about-dialog) {
+        animation-duration: 0s;
     }
 }

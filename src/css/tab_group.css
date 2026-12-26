@@ -3,46 +3,78 @@
     display: flex;
     flex-direction: row;
     justify-content: center;
+    position: relative;
     border-radius: 3px;
+    overflow: hidden;
     outline: 1px solid var(--selector-border);
     margin: 0;
     padding: 0;
-    height: 36px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.24);
+    height: 40px;
+
+    &::after {
+        content: "";
+        position: absolute;
+        top: var(--indicator-top, calc(100% - 4px));
+        left: var(--indicator-position, 0px);
+        width: var(--indicator-width, 0px);
+        height: 2px;
+        border-radius: 2px;
+        background-color: var(--selector-indicator);
+        transform: translateX(-50%);
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+    body.no-transition &[data-indicator-ready]::after {
+        transition: none;
+    }
+
+    &[data-indicator-ready]::after {
+        visibility: visible;
+        transition: left .25s cubic-bezier(0.23, 1, 0.32, 1),
+                    top .25s cubic-bezier(0.23, 1, 0.32, 1),
+                    width .25s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    &[data-indicator-ready] li.active label::after {
+        visibility: hidden;
+    }
 
     & li {
         flex: 1 1 auto;
-        line-height: 36px;
+        line-height: 40px;
         box-sizing: border-box;
         list-style: none;
         margin: 0;
-        padding: 0 5px;
+        min-width: 0;
+        padding: 0;
         text-align: center;
         cursor: pointer;
-        border-right: 1px solid var(--light-grey);
+        box-shadow: inset 1px 0 var(--light-grey);
         background-color: var(--selector-surface);
         color: var(--selector-text);
-        font-size: 12px;
+        font-size: 13px;
         transition: all .3s cubic-bezier(0.23, 1, 0.32, 1);
         transition-property: background-color, color;
 
         &:first-child {
+            box-shadow: none;
             border-top-left-radius: 3px;
             border-bottom-left-radius: 3px;
         }
 
         &:last-child {
-            border-right: 0;
             border-top-right-radius: 3px;
             border-bottom-right-radius: 3px;
         }
 
         &.active {
             color: var(--selector-selected-text);
+            background-color: var(--selector-selected-surface);
         }
 
         @media (hover: hover) {
-            &:not(.disabled):hover {
+            &:not(.disabled):not(.active):hover {
                 background-color: var(--selector-hover);
             }
         }
@@ -58,6 +90,31 @@
             &:hover {
                 background-color: var(--selector-surface);
             }
+        }
+
+        @media (forced-colors: active) {
+            &:not(:first-child)::before {
+                content: "";
+                position: absolute;
+                inset: 0 auto 0 0;
+                width: 1px;
+                background-color: CanvasText;
+                forced-color-adjust: none;
+                pointer-events: none;
+            }
+        }
+    }
+
+    @media (forced-colors: active) {
+        &::after {
+            background-color: Highlight;
+            forced-color-adjust: none;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &[data-indicator-ready]::after {
+            transition: none;
         }
     }
 }

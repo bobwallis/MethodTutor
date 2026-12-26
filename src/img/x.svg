@@ -1,3 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" height="30" width="30">
-    <path d="M3 3L27 27M27 3L3 27" stroke="#CCC" stroke-width="5" linecap="square"/>
+<svg xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 -960 960 960" width="24">
+<!--! Google Material Symbols: close. Apache License 2.0; see LICENSE. -->
+<path d="m256-200-56-56 224-224-224-224 56-56 224 224 224-224 56 56-224 224 224 224-56 56-224-224-224 224Z"/>
 </svg>

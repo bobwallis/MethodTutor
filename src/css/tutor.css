@@ -28,7 +28,6 @@
     position: relative;
     width: 100%;
     height: 100%;
-    min-height: 320px;
     height: calc(100vh - env(titlebar-area-height, 36px));
     height: calc(100dvh - env(titlebar-area-height, 36px));
     box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.24);
@@ -74,8 +73,16 @@
             height: 30px;
             width: 33.333%;
             background-color: var(--lighter-grey);
-            background-repeat: no-repeat;
-            background-position: center center;
+            transition: background-color .15s;
+            &::before {
+                content: "";
+                display: block;
+                width: 24px;
+                height: 24px;
+                margin: 3px auto;
+                background-color: var(--darker-grey);
+                pointer-events: none;
+            }
 
             &.success {
                 animation: button_success .1s;
@@ -87,21 +94,27 @@
         }
 
         & .practice_controls_left {
-            background-size: 20px;
-            background-image: url(left.svg);
             left: 0;
+            &::before {
+                -webkit-mask: url(left.svg) center / contain no-repeat;
+                mask: url(left.svg) center / contain no-repeat;
+            }
         }
 
         & .practice_controls_down {
-            background-size: auto 22px;
-            background-image: url(down.svg);
             left: 33.333%;
+            &::before {
+                -webkit-mask: url(down.svg) center / contain no-repeat;
+                mask: url(down.svg) center / contain no-repeat;
+            }
         }
 
         & .practice_controls_right {
-            background-size: 20px;
-            background-image: url(right.svg);
             right: 0;
+            &::before {
+                -webkit-mask: url(right.svg) center / contain no-repeat;
+                mask: url(right.svg) center / contain no-repeat;
+            }
         }
     }
 
@@ -144,6 +157,7 @@
             font-size: 12px;
             line-height: 30px;
             height: 30px;
+            min-height: 30px;
             background-color: var(--control-accent);
             margin: 10px;
             color: var(--accent-text);
@@ -187,8 +201,8 @@
         pointer-events: none;
         top: 10px;
         left: 10px;
-        font-size: 10px;
-        line-height: 15px;
+        font-size: 12px;
+        line-height: 18px;
         opacity: 0;
         transition: opacity .2s cubic-bezier(0.23, 1, 0.32, 1);
 
@@ -203,12 +217,21 @@
         right: 0;
         width: 40px;
         height: 40px;
-        background-repeat: no-repeat;
-        background-position: center center;
-        background-size: 25px;
-        background-image: url(x.svg);
+        border-radius: 3px;
+        &::before {
+            content: "";
+            display: block;
+            width: 24px;
+            height: 24px;
+            margin: 8px;
+            background-color: var(--darker-grey);
+            -webkit-mask: url(x.svg) center / contain no-repeat;
+            mask: url(x.svg) center / contain no-repeat;
+            pointer-events: none;
+        }
         opacity: 0;
-        transition: opacity .2s cubic-bezier(0.23, 1, 0.32, 1);
+        transition: opacity .2s cubic-bezier(0.23, 1, 0.32, 1),
+                    background-color .15s;
 
         &.visible {
             cursor: pointer;
@@ -242,5 +265,33 @@
 
     & .practice_errorFlash_right {
         background-image: radial-gradient(circle farthest-corner at 95% 100%, var(--error-flash), transparent);
+    }
+}
+
+@media (hover: hover) {
+    #practice_container .practice_controls.active > div:hover {
+        background-color: var(--white);
+    }
+
+    #practice_container .practice_pause.visible:hover {
+        background-color: var(--lighter-grey);
+    }
+}
+
+@media (forced-colors: active) {
+    #practice_container .practice_controls > div::before,
+    #practice_container .practice_pause::before {
+        background-color: ButtonText;
+        forced-color-adjust: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #practice_container canvas,
+    #practice_container .practice_controls > div,
+    #practice_container .practice_buttons,
+    #practice_container .practice_pause,
+    #practice_container .practice_scoreboard {
+        transition: none;
     }
 }

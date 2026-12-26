@@ -4,8 +4,8 @@ import $document_on from '../lib/$document_on.js';
 /**
  * Method selection screen controller.
  *
- * Handles method search, field population, keyboard navigation in search results,
- * and gating progression to the options screen until required inputs are present.
+ * Handles the combined search input/results panel, field population, keyboard
+ * navigation, and progression to the options screen.
  */
 ready(function() {
     var practice_chooser_container            = document.getElementById( 'selectMethod' ),
@@ -17,6 +17,10 @@ ready(function() {
         practice_chooser_help                 = document.getElementById( 'practice_chooser_help' ),
         searchResults                         = document.getElementById( 'searchResults' );
 
+    var setSearchResultsVisible = function( visible ) {
+        searchResults.style.display = visible? 'block' : 'none';
+        practice_chooser_name.closest( '.method_search' ).classList.toggle( 'search_open', visible );
+    };
 
     // If the setting to disable method choice is set, then hide the relevant UI elements
     practice_chooser_allowMethodSelection.addEventListener( 'change', function() {
@@ -37,7 +41,7 @@ ready(function() {
     practice_chooser_name.addEventListener( 'input', function( e ) {
         // Hide the search results if the value is empty
         if( e.target.value === '' ) {
-            searchResults.style.display = 'none';
+            setSearchResultsVisible( false );
             return;
         }
         // Otherwise search, and update the results <ul> with the methods
@@ -59,10 +63,9 @@ ready(function() {
                     if( typeof data.results[i] === 'undefined' ) { break; }
                     fragment += '<li class="result" data-stage="'+data.results[i].stage+'" data-notation="'+data.results[i].notation+'" data-ruleOffs="{&quot;from&quot;:'+data.results[i].ruleOffs.from+',&quot;every&quot;:'+data.results[i].ruleOffs.every+'}">'+data.results[i].title+'</li>';
                 }
-                fragment += '<li class="close">Close Search Results ✖</li>';
+                fragment += '<li class="close">Close Search Results</li>';
                 searchResults.innerHTML = fragment;
-                searchResults.style.marginBottom = (i*-33)+'px';
-                searchResults.style.display = 'block';
+                setSearchResultsVisible( true );
             } )
             .catch( function( e ) {
                 console.log( e );
@@ -107,6 +110,7 @@ ready(function() {
 
     // Reset the form and focus the search box when the restart button is clicked
     document.querySelector( '#selectMethod input[type="reset"]' ).addEventListener( 'click', function(e) {
+        setSearchResultsVisible( false );
         practice_chooser_name.value = '';
         practice_chooser_notation.value = '';
         practice_chooser_stage.value = '';
@@ -129,10 +133,10 @@ ready(function() {
         practice_chooser_notation.dispatchEvent( new Event( 'change', { bubbles: true } ) );
         practice_chooser_stage.dispatchEvent( new Event( 'change', { bubbles: true } ) );
         practice_chooser_ruleOffs.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-        searchResults.style.display = 'none';
+        setSearchResultsVisible( false );
     } );
     $document_on( 'click', '#searchResults li.close', function( e ) {
-        searchResults.style.display = 'none';
+        setSearchResultsVisible( false );
     } );
 
 
@@ -146,14 +150,14 @@ ready(function() {
 
 
     // Tag the active search result
-    $document_on( 'mouseover', '#searchResults li.result', function( e ) {
+    $document_on( 'mouseover', '#searchResults li', function( e ) {
         var searchResults_li = e.target.parentElement.children;
         for( var i = 0; i < searchResults_li.length; i++ ) {
             searchResults_li[i].classList.remove( 'active' );
         }
         e.target.classList.add( 'active' );
     } );
-    $document_on( 'mouseout', '#searchResults li.result', function( e ) {
+    $document_on( 'mouseout', '#searchResults li', function( e ) {
         e.target.classList.remove( 'active' );
     } );
 
@@ -177,7 +181,7 @@ ready(function() {
             if( e.key === 'ArrowUp' || e.key === 'ArrowDown' ) {
                 // Find the target
                 var active_searchResults_li = document.querySelector( '#searchResults li.active' ),
-                    target_searchResults_li;
+                    target_searchResults_li = null;
                 if( active_searchResults_li !== null && e.key === 'ArrowUp' ) {
                     target_searchResults_li = active_searchResults_li.previousSibling;
                 }
