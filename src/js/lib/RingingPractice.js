@@ -27,7 +27,21 @@ import Text from './Text.js';
 var RingingPractice = function( options ) {
 	// Settings
 	var changeSpeed = 250;
+
+	// Manage the practice sessions events
 	var events = new AbortController();
+
+	// Create and destroy the flash timers for visual feedback
+	var flashTimers = new Map();
+	var scheduleFlash = function( key, callback ) {
+		window.clearTimeout( flashTimers.get( key ) );
+		flashTimers.set( key, window.setTimeout( function() {
+			flashTimers.delete( key );
+			if( !events.signal.aborted ) { callback(); }
+		}, 50 ) );
+	};
+
+	// Manage the animation frame
 	var animationFrame;
 	var stopAnimation = function() {
 		window.cancelAnimationFrame( animationFrame );
@@ -150,7 +164,7 @@ var RingingPractice = function( options ) {
 
 		return function( e ) {
 			errorFlashes[e].className = 'practice_errorFlash_'+e;
-			setTimeout( function() { errorFlashes[e].className = 'error practice_errorFlash_'+e; }, 50 );  // Need the timeout so the browser ticks and the removal of the previous classes actually processes
+			scheduleFlash( 'error-' + e, function() { errorFlashes[e].className = 'error practice_errorFlash_'+e; } );
 		};
 	})();
 
@@ -278,7 +292,7 @@ var RingingPractice = function( options ) {
 
 		return function( e, type ) {
 			control_button[e].className = 'practice_controls_'+e;
-			setTimeout( function() { control_button[e].className = type+' practice_controls_'+e; }, 50 ); // Need the timeout so the browser ticks and the removal of the previous classes actually processes
+			scheduleFlash( 'button-' + e, function() { control_button[e].className = type+' practice_controls_'+e; } );
 		};
 	})();
 
@@ -1106,6 +1120,8 @@ var RingingPractice = function( options ) {
 		stopAnimation();
 		hideHint();
 		events.abort();
+		flashTimers.forEach( function( timer ) { window.clearTimeout( timer ); } );
+		flashTimers.clear();
 	};
 
 	// Autostart
