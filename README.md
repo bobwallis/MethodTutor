@@ -44,6 +44,8 @@ Source code for the various parts of the project are in the `/src` folder. Edit 
 
 To test the code, run `npm start` which will build, watch for changes, and launch a web server that you can open at <http://localhost:8080>. If you are using Visual Studio Code you can use the 'Run & Debug' functionality.
 
+The devcontainer configures system Chromium to run without its sandbox for local browser checks.
+
 ### Updating dependencies
 
 Run `npm outdated` to check for newer dependency releases.

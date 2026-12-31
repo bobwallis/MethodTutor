@@ -18,6 +18,7 @@ Method Tutor is a browser-based change-ringing tutor built with vanilla JavaScri
 - Install dependencies with `npm install` when needed; run `npm run build` after source changes.
 - `npm start` builds, watches, and serves at `http://localhost:8080`; `npm run watch` rebuilds without serving.
 - There is no test script. Use focused checks and browser smoke tests; documentation-only edits need only a diff/reference review.
+- The dev container runs its system Chromium without the Chromium sandbox for local browser checks. Tools bypassing `/usr/bin/chromium` must pass `--no-sandbox` themselves; do not reintroduce sandbox or host namespace requirements. Avoid untrusted websites.
 - Preserve `{{DATE}}` in `src/html/index.html` and `src/js/service-worker.js`. Builds generate `web/**` and copy `src/img/LICENSE` to `web/LICENSE`.
 
 ## Dependency Updates

@@ -1,10 +1,12 @@
 // For format details, see https://aka.ms/devcontainer.json.
 {
 	"name": "MethodTutor",
-	"image": "mcr.microsoft.com/devcontainers/javascript-node:4-24-trixie",
+	"build": {
+		"dockerfile": "Dockerfile"
+	},
 	"features": {
 		"ghcr.io/devcontainers-extra/features/apt-packages:1": {
-			"packages": "ripgrep,jq,fd-find,tree,less,procps,lsof"
+			"packages": "ripgrep,jq,fd-find,tree,less,procps,lsof,chromium"
 		}
 	},
 
