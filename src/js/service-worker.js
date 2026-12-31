@@ -19,9 +19,17 @@ self.addEventListener( 'install', function( event ) {
     event.waitUntil(
         caches.open( CACHE_NAME )
           .then( function( cache ) {
-            return cache.addAll( urlsToCache );
+            return cache.addAll( urlsToCache.map( function( url ) {
+                return new Request( url, { cache: 'reload' } );
+            } ) );
           } )
       );
+} );
+
+self.addEventListener( 'message', function( event ) {
+    if( event.data && event.data.type === 'SKIP_WAITING' ) {
+        event.waitUntil( self.skipWaiting() );
+    }
 } );
 
 self.addEventListener( 'fetch', function( event ) {
@@ -29,7 +37,8 @@ self.addEventListener( 'fetch', function( event ) {
         return;
     }
     event.respondWith(
-      caches.match( event.request )
+      caches.open( CACHE_NAME )
+        .then( function( cache ) { return cache.match( event.request ); } )
         .then(function( response ) {
             return response || fetch(event.request);
         } )
@@ -41,7 +50,7 @@ self.addEventListener( 'activate', function( event ) {
       caches.keys()
         .then( function( keys ) {
             return Promise.all(
-                keys.filter( function( key ) { return key !== CACHE_NAME; } )
+                keys.filter( function( key ) { return key.startsWith( 'methodtutor-' ) && key !== CACHE_NAME; } )
                     .map(    function( key ) { return caches.delete( key ); } )
             );
         } )
