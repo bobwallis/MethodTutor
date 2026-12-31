@@ -13,6 +13,8 @@ Method Tutor is a browser-based change-ringing tutor built with vanilla JavaScri
 - UI: `src/js/ui/**`; `ChooseOptions.js` owns the bell grid and indicators, and `Tutor.js` launches practice.
 - Runtime and rendering: `src/js/lib/RingingPractice.js`; canvas scaling: `src/js/lib/Canvas.js`.
 - Place notation and bell symbols: `src/js/lib/PlaceNotation.js`.
+- Call validation: `src/js/lib/Calls.js`; structured editor and atomic method updates: `src/js/ui/Calls.js`. Apply search/hash metadata together so stage changes cannot clear newly supplied calls.
+- Touch generation: `src/js/lib/Touch.js`.
 
 ## Build and Validation
 - Install dependencies with `npm install` when needed; run `npm run build` after source changes.

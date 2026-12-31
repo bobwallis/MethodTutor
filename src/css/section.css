@@ -1,9 +1,5 @@
 /* Main full-screen section stack and transition states (`active`, `up`, `down`). */
 
-body.no-transition section {
-    transition: none;
-}
-
 section {
     display: block;
     z-index: 5;
@@ -36,6 +32,7 @@ section {
 
 #selectMethod, #chooseOptions {
     box-sizing: border-box;
+    max-width: none;
     padding: 0 16px 16px;
     max-height: calc(100dvh - env(titlebar-area-height, 36px));
     overflow-y: auto;

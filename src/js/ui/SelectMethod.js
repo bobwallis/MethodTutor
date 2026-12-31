@@ -1,5 +1,6 @@
 import ready from '../lib/ready.js';
 import $document_on from '../lib/$document_on.js';
+import { applyMethodFields } from './Calls.js';
 
 /**
  * Method selection screen controller.
@@ -27,9 +28,7 @@ ready(function() {
         var allow = practice_chooser_allowMethodSelection.value === 'false'? false : true;
         if( !allow ) { // No need to unhide as setting is only possible via query string and can't be turned off
             var prevButton = document.querySelector( '#chooseOptions .prev_button' );
-            prevButton.style.pointerEvents = 'none';
-            prevButton.style.opacity = 0;
-            document.querySelector( '#chooseOptions h3' ).style.display = 'none';
+            prevButton.hidden = true;
             document.querySelector( '#head h1' ).innerHTML = (practice_chooser_name.value !== '')? '<span style="font-weight:normal">Method Tutor &raquo;</span> '+practice_chooser_name.value : 'Method Tutor';
         }
     } );
@@ -58,13 +57,25 @@ ready(function() {
                 }
             } )
             .then( function( data ) {
-                var fragment = '';
+                // Build result rows with their method and call metadata.
+                var fragment = document.createDocumentFragment();
                 for( var i = 0; i < 4; i++ ) {
                     if( typeof data.results[i] === 'undefined' ) { break; }
-                    fragment += '<li class="result" data-stage="'+data.results[i].stage+'" data-notation="'+data.results[i].notation+'" data-ruleOffs="{&quot;from&quot;:'+data.results[i].ruleOffs.from+',&quot;every&quot;:'+data.results[i].ruleOffs.every+'}">'+data.results[i].title+'</li>';
+                    var result = document.createElement( 'li' ),
+                        method = data.results[i];
+                    result.className = 'result';
+                    result.textContent = method.title;
+                    result.dataset.stage = method.stage;
+                    result.dataset.notation = method.notation;
+                    result.dataset.ruleoffs = JSON.stringify( method.ruleOffs );
+                    result.dataset.calls = JSON.stringify( method.calls || {} );
+                    fragment.appendChild( result );
                 }
-                fragment += '<li class="close">Close Search Results</li>';
-                searchResults.innerHTML = fragment;
+                var close = document.createElement( 'li' );
+                close.className = 'close';
+                close.textContent = 'Close Search Results';
+                fragment.appendChild( close );
+                searchResults.replaceChildren( fragment );
                 setSearchResultsVisible( true );
             } )
             .catch( function( e ) {
@@ -111,28 +122,29 @@ ready(function() {
     // Reset the form and focus the search box when the restart button is clicked
     document.querySelector( '#selectMethod input[type="reset"]' ).addEventListener( 'click', function(e) {
         setSearchResultsVisible( false );
-        practice_chooser_name.value = '';
-        practice_chooser_notation.value = '';
-        practice_chooser_stage.value = '';
-        practice_chooser_ruleOffs.value = '';
-        practice_chooser_name.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-        practice_chooser_notation.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-        practice_chooser_stage.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-        practice_chooser_ruleOffs.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+        document.dispatchEvent( new Event( 'methodchange' ) );
+        applyMethodFields( {
+            practice_chooser_name: '', practice_chooser_notation: '',
+            practice_chooser_stage: '', practice_chooser_ruleOffs: '', practice_chooser_calls: ''
+        } );
         practice_chooser_name.focus();
     } )
 
 
     // Listen for clicks on search results
     $document_on( 'click', '#searchResults li.result', function( e ) {
-        practice_chooser_name.value = e.target.innerText;
-        practice_chooser_notation.value = e.target.dataset.notation;
-        practice_chooser_stage.value = e.target.dataset.stage;
-        practice_chooser_ruleOffs.value = e.target.dataset.ruleoffs;
-        practice_chooser_name.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-        practice_chooser_notation.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-        practice_chooser_stage.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-        practice_chooser_ruleOffs.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+        if( practice_chooser_name.value !== e.target.innerText ||
+            practice_chooser_notation.value !== e.target.dataset.notation ||
+            practice_chooser_stage.value !== e.target.dataset.stage ) {
+            document.dispatchEvent( new Event( 'methodchange' ) );
+        }
+        applyMethodFields( {
+            practice_chooser_name: e.target.innerText,
+            practice_chooser_notation: e.target.dataset.notation,
+            practice_chooser_stage: e.target.dataset.stage,
+            practice_chooser_ruleOffs: e.target.dataset.ruleoffs,
+            practice_chooser_calls: e.target.dataset.calls
+        } );
         setSearchResultsVisible( false );
     } );
     $document_on( 'click', '#searchResults li.close', function( e ) {
@@ -142,6 +154,7 @@ ready(function() {
 
     // Focus the search box when '/' is typed
     document.body.addEventListener( 'keydown', function( e ) {
+        if( e.target.closest( 'input, select, textarea, [contenteditable="true"]' ) ) { return; }
         if( practice_chooser_container.classList.contains( 'active' ) && e.key == '/' && document.activeElement.id !== 'practice_chooser_name' ) {
             practice_chooser_name.focus();
             e.preventDefault();

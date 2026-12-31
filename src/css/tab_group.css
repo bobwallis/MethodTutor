@@ -25,10 +25,6 @@
         pointer-events: none;
     }
 
-    body.no-transition &[data-indicator-ready]::after {
-        transition: none;
-    }
-
     &[data-indicator-ready]::after {
         visibility: visible;
         transition: left .25s cubic-bezier(0.23, 1, 0.32, 1),

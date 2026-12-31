@@ -94,6 +94,15 @@ html, body {
     color: var(--black);
 }
 
+body.initializing *, body.initializing *::before, body.initializing *::after,
+body.no-transition *, body.no-transition *::before, body.no-transition *::after {
+    transition: none !important;
+}
+
+body.initializing *, body.initializing *::before, body.initializing *::after {
+    animation: none !important;
+}
+
 .javascript_required {
     position: fixed;
     inset: 0;

@@ -2,6 +2,7 @@ import PlaceNotation from './PlaceNotation.js';
 import Canvas from './Canvas.js';
 import MeasureCanvasTextOffset from './MeasureCanvasTextOffset.js';
 import Text from './Text.js';
+import Touch from './Touch.js';
 
 /**
  * Canvas-based ringing tutor runtime.
@@ -9,18 +10,20 @@ import Text from './Text.js';
  * Responsibilities:
  * - Normalise constructor options from UI input.
  * - Build and own all tutor DOM/canvas controls inside a container.
- * - Precompute rows and bell positions from parsed notation.
+ * - Precompute finite practice or stream called rows with bounded history.
  * - Animate movement/scrolling on demand, sleeping while paused or settled.
  * - Track score/progress and input feedback while following a selected bell.
  * - Cache and display optional work hints after an idle period.
  * - Release animation and event handlers through destroy() when leaving the tutor.
  *
- * The runtime is intentionally front-loaded: expensive parsing, row generation,
+ * Finite practice is intentionally front-loaded: expensive parsing, row generation,
  * and text rendering are done once during setup so the animation loop mainly
  * interpolates positions and blits cached canvases. Resizing recentres the drawing
  * while retaining fixed bell spacing and the text caches.
  *
  * @param {Object} options Tutor configuration supplied by the UI.
+ * @param {{calls: Object[], mode: string, sequence?: string}} [options.touch]
+ * Incremental touch configuration; calls are validated with `parseCalls`.
  * @param {boolean} [options.reducedMotion=false] Snap row movement and scrolling
  * and show hints without fading.
  */
@@ -91,6 +94,10 @@ var RingingPractice = function( options ) {
 		hasPlaceStarts = typeof options.placeStarts === 'object',
 		hasIntroduction = options.introduction,
 		hasHBIndicator = options.hbIndicator !== 0;
+	// Keep enough nearby rows to describe work around called changes.
+	var touch, touchPositions = new Map(), callCanvases = new Map(), callAnchors = new Map(),
+		hintContext = options.touch ? 2 * Math.max( notation.length,
+			...options.touch.calls.map( function( call ) { return call.cover; } ) ) + 12 : 0;
 
 	// Derive a drawing area that leaves room for the bottom control strip.
 	var canvasWidth   = (typeof options.width == 'number')? options.width : container.offsetWidth,
@@ -461,7 +468,26 @@ var RingingPractice = function( options ) {
 			})();
 			fillTextCache_thatsAllFinished = (options.score)? false : true; // We'll need to draw on the final score later
 		}
-		hasAdditionalText = hasHBIndicator;
+		hasAdditionalText = hasHBIndicator || !!options.touch;
+		// Cache call names for drawing on each frame and rebuild them for the current theme.
+		callCanvases.clear();
+		if( options.touch ) {
+			options.touch.calls.forEach( function( call ) {
+				var cache = new Canvas( { id: 'call', width: canvasWidth, height: 40 } ),
+					context = cache.context;
+				context.font = 'bold 18px Roboto, sans-serif';
+				context.strokeStyle = canvasColors.halo;
+				context.lineWidth = 6;
+				context.fillStyle = canvasColors.text;
+				context.textAlign = 'center';
+				context.textBaseline = 'top';
+				context.strokeText( call.name, canvasWidth/2, 0, canvasWidth - 16 );
+				context.fillText( call.name, canvasWidth/2, 0, canvasWidth - 16 );
+				callCanvases.set( call.name, cache );
+			} );
+			clearLeft = 0;
+			clearWidth = canvasWidth;
+		}
 		fillTextCache_messagesText = (function() {
 			var m = {
 				byRow: [],
@@ -546,16 +572,15 @@ var RingingPractice = function( options ) {
 	canvasColors = readCanvasColors();
 	buildTextCaches();
 
-	// Precalculate the touch once, either to a requested row count or until a target finish row.
-	// `rows` is the source of truth for score progression, line drawing, and position interpolation.
+	// Keep finite practice precomputed; Touch owns its rolling row window instead.
 	var rows = [startRow.slice(0)];
-	rows.push( PlaceNotation.apply( notation[0], rows[0] ) );
-	if( typeof finishRow === 'number' ) {
+	if( !options.touch ) { rows.push( PlaceNotation.apply( notation[0], rows[0] ) ); }
+	if( !options.touch && typeof finishRow === 'number' ) {
 		while( rows.length <= finishRow ) {
 			rows.push( PlaceNotation.apply( notation[(rows.length-1) % notation.length], rows[rows.length-1] ) );
 		}
 	}
-	else {
+	else if( !options.touch ) {
 		while( rows.length < 10000 && !PlaceNotation.rowsEqual( finishRow, rows[rows.length-1] ) ) {
 			rows.push( PlaceNotation.apply( notation[(rows.length-1) % notation.length], rows[rows.length-1] ) );
 		}
@@ -568,8 +593,58 @@ var RingingPractice = function( options ) {
 		}
 		return positions;
 	} );
+	// Read rows from either finite practice or the touch's rolling window.
+	var rowAt = function( index ) { return touch ? touch.row( index ) : rows[index]; };
+	var positionsAt = function( index ) {
+		if( !touch ) { return bellPositions[index]; }
+		// Calculate bell positions only when a touch row is needed.
+		if( !touchPositions.has( index ) ) {
+			var row = rowAt( index );
+			if( !row ) { return undefined; }
+			var positions = new Array( stage );
+			row.forEach( function( bell, place ) { positions[bell] = place; } );
+			touchPositions.set( index, positions );
+		}
+		return touchPositions.get( index );
+	};
+	var historyRows = function() { return Math.ceil( canvasHeight / rowHeight ) + hintContext + 4; };
+	var messagePadding = function() {
+		return touch ? 26 + Math.max( 0, touch.messages( targetRow ).length - 1 ) * 22 :
+			(fillTextCache_messagesText.byRow.length > 0 ? 20 : 0);
+	};
+	// Generate lookahead and release rows and positions that have scrolled out of use.
+	var prepareTouch = function() {
+		if( !touch ) { return; }
+		touch.ensure( targetRow + (options.showHints ? hintContext : 2) );
+		var before = Math.max( 0, Math.floor( currentRow ) - historyRows() );
+		// Keep an even starting row so hint descriptions retain their stroke alignment.
+		touch.releaseBefore( before - before % 2 );
+		touchPositions.forEach( function( value, index ) {
+			if( index < touch.base() ) { touchPositions.delete( index ); }
+		} );
+		callAnchors.forEach( function( value, event ) {
+			if( event.to < touch.base() ) { callAnchors.delete( event ); }
+		} );
+	};
+	// Describe the called rows near the current position rather than the plain method.
+	var touchHint = function() {
+		var start = Math.max( touch.base(), targetRow - hintContext );
+		start += start % 2;
+		var contextRows = [];
+		for( var i = start; i <= Math.min( touch.last(), targetRow + hintContext ); ++i ) {
+			contextRows.push( rowAt( i ) );
+		}
+		var descriptions = Text.fromRows( contextRows, following ).coreRows,
+			text = descriptions[targetRow - start];
+		// At a context boundary, show the next movement rather than an incomplete work description.
+		if( !text || text === descriptions[0] || text === descriptions[descriptions.length - 1] ) {
+			var movement = positionsAt( targetRow + 1 )[following] - positionsAt( targetRow )[following];
+			text = movement < 0 ? 'Hunt down' : movement > 0 ? 'Hunt up' : 'Stay in place';
+		}
+		return text;
+	};
 	// Build an array of text hints for each row, if hints are enabled
-	var hintRows = options.showHints ? Text.fromRows( rows, following ).coreRows : null,
+	var hintRows = options.showHints ? (options.touch ? [] : Text.fromRows( rows, following ).coreRows) : null,
 		hintCanvases = new Map(),
 		hintTimer,
 		hintActive = false,
@@ -577,6 +652,23 @@ var RingingPractice = function( options ) {
 		hintFadeStart = null,
 		previousHintRect = null,
 		hintLineColor;
+	// Render each hint once and bound the cache during long random touches.
+	var cacheHint = function( text ) {
+		if( hintCanvases.has( text ) ) { return; }
+		var width = Math.min( canvasWidth - 16, Math.ceil( canvas.context.measureText( text ).width ) + 16 ),
+			hintCanvas = new Canvas( { id: 'hint', width: width, height: 24 } ),
+			hintContext = hintCanvas.context;
+		hintContext.fillStyle = canvasColors.hintBackground;
+		hintContext.fillRect( 0, 0, width, 24 );
+		hintContext.font = '14px Roboto, sans-serif';
+		hintContext.fillStyle = canvasColors.accent;
+		hintContext.textAlign = 'center';
+		hintContext.textBaseline = 'middle';
+		hintContext.fillText( text, width/2, 12, width - 16 );
+		if( touch && hintCanvases.size >= 32 ) { hintCanvases.delete( hintCanvases.keys().next().value ); }
+		hintCanvases.set( text, hintCanvas );
+	};
+	var activeHintText;
 	var buildHintCaches = function() {
 		if( !hintRows ) { return; }
 		hintCanvases.clear();
@@ -589,24 +681,8 @@ var RingingPractice = function( options ) {
 		} ).join( ',' ) + ')';
 		// Set the font on the main context so it can be used to measure hint widths
 		canvas.context.font = '14px Roboto, sans-serif';
-		hintRows.forEach( function( text ) {
-			// Only render each distinct description once
-			if( hintCanvases.has( text ) ) { return; }
-			// Size the cache canvas to the text plus padding, capped to the drawing width
-			var width = Math.min( canvasWidth - 16, Math.ceil( canvas.context.measureText( text ).width ) + 16 ),
-				hintCanvas = new Canvas( { id: 'hint', width: width, height: 24 } ),
-				hintContext = hintCanvas.context;
-			// Semi-opaque background so the hint stays legible over guide lines
-			hintContext.fillStyle = canvasColors.hintBackground;
-			hintContext.fillRect( 0, 0, width, 24 );
-			// Centred text, squeezed to fit if it would overflow
-			hintContext.font = '14px Roboto, sans-serif';
-			hintContext.fillStyle = canvasColors.accent;
-			hintContext.textAlign = 'center';
-			hintContext.textBaseline = 'middle';
-			hintContext.fillText( text, width/2, 12, width - 16 );
-			hintCanvases.set( text, hintCanvas );
-		} );
+		hintRows.forEach( cacheHint );
+		if( touch && activeHintText ) { cacheHint( activeHintText ); }
 	};
 	buildHintCaches();
 
@@ -623,6 +699,10 @@ var RingingPractice = function( options ) {
 		if( hintRows && going && !finished ) {
 			hintTimer = window.setTimeout( function() {
 				hintTimer = undefined;
+				if( touch ) {
+					activeHintText = touchHint();
+					cacheHint( activeHintText );
+				}
 				hintActive = true;
 				hintOpacity = 0;
 				hintFadeStart = null;
@@ -652,10 +732,20 @@ var RingingPractice = function( options ) {
 	var setup = function() {
 		stopAnimation();
 		hideHint();
-		currentPos = bellPositions[0][following];
-		nextPos    = bellPositions[1][following];
 		currentRow = 0;
 		targetRow  = 0;
+		if( options.touch ) {
+			// Restarting creates fresh touch decisions and clears the old row caches.
+			touch = new Touch( { stage: stage, notation: notation, calls: options.touch.calls,
+				mode: options.touch.mode, sequence: options.touch.sequence, plain: options.touch.plain } );
+			touchPositions.clear();
+			callAnchors.clear();
+			hintCanvases.clear();
+			activeHintText = null;
+			prepareTouch();
+		}
+		currentPos = positionsAt( 0 )[following];
+		nextPos    = positionsAt( 1 )[following];
 		dotY       = canvasHeight/2;
 		previousTimestamp = null;
 		currentRowAtTimeOfLastTargetRowSet = 0;
@@ -671,11 +761,17 @@ var RingingPractice = function( options ) {
 		// Advance the various tracking variables
 		currentPos = nextPos;
 		targetRow++;
+		if( touch && targetRow - currentRow > historyRows() * 2 ) {
+			// Keep unusually fast input from retaining an unlimited animation backlog.
+			currentRow = targetRow - historyRows();
+			dotY = canvasHeight/2;
+		}
+		prepareTouch();
 		currentRowAtTimeOfLastTargetRowSet = currentRow;
 		if( options.score ) { scoreboard.correct(); }
 		buttonFlash( direction, 'success' );
 		// Stop if we're at the end
-		if( targetRow + 2 > rows.length ) {
+		if( touch ? touch.end() !== null && targetRow >= touch.end() : targetRow + 2 > rows.length ) {
 			going    = false;
 			finished = true;
 			buttons.show();
@@ -684,7 +780,7 @@ var RingingPractice = function( options ) {
 			controls.deactivate();
 		}
 		else {
-			nextPos = bellPositions[targetRow+1][following];
+			nextPos = positionsAt( targetRow+1 )[following];
 		}
 		scheduleHint();
 		requestStep();
@@ -736,7 +832,7 @@ var RingingPractice = function( options ) {
 			}
 			// Scroll up the line even if the user isn't moving
 			if( dotY > canvasHeight/2 ) {
-				dotY   = Math.min( canvasHeight - 28 - (fillTextCache_messagesText.byRow.length>0? 20 : 0), Math.max( canvasHeight/2, dotY - Math.max(0.05, (timestamp - previousTimestamp)*(canvasHeight/(rowMoveDuration*10))*Math.pow((dotY-(canvasHeight/2))/(canvasHeight/2), 2) ) ));
+				dotY   = Math.min( canvasHeight - 28 - messagePadding(), Math.max( canvasHeight/2, dotY - Math.max(0.05, (timestamp - previousTimestamp)*(canvasHeight/(rowMoveDuration*10))*Math.pow((dotY-(canvasHeight/2))/(canvasHeight/2), 2) ) ));
 				redrawNeeded = true;
 			}
 			// Fade the hint in over 300ms once it becomes active
@@ -767,8 +863,8 @@ var RingingPractice = function( options ) {
 			currentRowFloor = Math.floor( currentRow ),
 			currentRowFraction = currentRow%1,
 			isCurrentRowInteger = currentRowFraction === 0,
-			currentRowFloorPositions = bellPositions[currentRowFloor],
-			currentRowCeilPositions = bellPositions[currentRowCeil];
+			currentRowFloorPositions = positionsAt( currentRowFloor ),
+			currentRowCeilPositions = positionsAt( currentRowCeil );
 
 		// Clear
 		var introductionVisible = hasIntroduction && dotY - currentRow*rowHeight > 0,
@@ -835,11 +931,11 @@ var RingingPractice = function( options ) {
 		if( hasPlaceStarts ) {
 			x = paddingForLeftMostPosition + (stage*bellWidth) + 5;
 			y = 1;
-			for( i = going? currentRowCeil : currentRowCeil-(options.thatsAll?1:0); y > 0 && i >= 0; --i ) {
+			for( i = going? currentRowCeil : currentRowCeil-(options.thatsAll?1:0); y > 0 && i >= (touch ? touch.base() : 0); --i ) {
 				y = dotY - (currentRowFloor-i+currentRowFraction+0.5)*rowHeight;
 				if( (i-options.placeStarts.from)%options.placeStarts.every === 0 ) {
 					if( i == (currentRowFloor+1) ) { context.globalAlpha = currentRowFraction; }
-					context.drawImage( fillTextCache_placeStarts.element, Math.floor(bellPositions[i][following]*22*fillTextCache_placeStarts.scale), 0, Math.floor(22*fillTextCache_placeStarts.scale), Math.floor(22*fillTextCache_placeStarts.scale), snapToDevicePixel(x-11), snapToDevicePixel(y-11), 22, 22 );
+					context.drawImage( fillTextCache_placeStarts.element, Math.floor(positionsAt( i )[following]*22*fillTextCache_placeStarts.scale), 0, Math.floor(22*fillTextCache_placeStarts.scale), Math.floor(22*fillTextCache_placeStarts.scale), snapToDevicePixel(x-11), snapToDevicePixel(y-11), 22, 22 );
 					if( i == (currentRowFloor+1) ) { context.globalAlpha = 1; }
 				}
 			}
@@ -914,8 +1010,8 @@ var RingingPractice = function( options ) {
 				x  = paddingForLeftMostPosition + (bellWidth * ((currentRow == currentRowCeil)? goingToPosition : comingFromPosition ));
 				y -= (currentRow - currentRowFloor)*rowHeight;
 				context.lineTo( x, y );
-				for( j = 1; (typeof rows[currentRowFloor-j] !== 'undefined') && y > 0; j++ ) {
-					x  = paddingForLeftMostPosition + (bellWidth * bellPositions[currentRowFloor-j][i]);
+				for( j = 1; rowAt( currentRowFloor-j ) && y > 0; j++ ) {
+					x  = paddingForLeftMostPosition + (bellWidth * positionsAt( currentRowFloor-j )[i]);
 					y -= rowHeight;
 					context.lineTo( x, y );
 				}
@@ -929,8 +1025,8 @@ var RingingPractice = function( options ) {
 		x = paddingForLeftMostPosition + (bellWidth * ((currentRow == currentRowCeil)? goingToPosition : comingFromPosition + (currentRowFraction*(goingToPosition - comingFromPosition)) ));
 		y = dotY;
 		// While a hint is shown, draw a faint line halfway towards the next position
-		if( hintActive && typeof bellPositions[targetRow+1] !== 'undefined' ) {
-			var hintLineX = paddingForLeftMostPosition + (bellWidth * bellPositions[targetRow+1][following]);
+		if( hintActive && positionsAt( targetRow+1 ) ) {
+			var hintLineX = paddingForLeftMostPosition + (bellWidth * positionsAt( targetRow+1 )[following]);
 			context.setLineDash( [] );
 			context.lineCap     = 'round';
 			context.strokeStyle = hintLineColor;
@@ -947,13 +1043,15 @@ var RingingPractice = function( options ) {
 		context.arc( x, y, 4, 0, Math.PI*2, true );
 		context.closePath();
 		context.fill();
+		var callMessages = touch && !finished ? touch.messages( targetRow ) : [];
 		// Draw the cached hint below the dot, within the upper half of the space beneath it
 		if( hintActive ) {
-			var hintCanvas = hintCanvases.get( hintRows[targetRow] ),
-				halfSpace = (canvasHeight - y) / 2;
-			if( hintCanvas.height + 6 <= halfSpace ) {
+			var hintCanvas = hintCanvases.get( touch ? activeHintText : hintRows[targetRow] ),
+				halfSpace = (canvasHeight - y) / 2,
+				hintOffset = callMessages.length ? 20 + 22 * callMessages.length : 15;
+			if( hintCanvas && hintCanvas.height + 6 + (callMessages.length ? hintOffset : 0) <= halfSpace ) {
 				var hintX = Math.max( 0, Math.min( canvasWidth - hintCanvas.width, x - hintCanvas.width/2 ) ),
-					hintY = Math.floor( (y + Math.min( 15, halfSpace - hintCanvas.height )) * canvas.scale ) / canvas.scale;
+					hintY = Math.floor( (y + Math.min( hintOffset, halfSpace - hintCanvas.height )) * canvas.scale ) / canvas.scale;
 				context.globalAlpha = hintOpacity;
 				context.drawImage( hintCanvas.element, snapToDevicePixel(hintX), hintY, hintCanvas.width, hintCanvas.height );
 				context.globalAlpha = 1;
@@ -961,19 +1059,36 @@ var RingingPractice = function( options ) {
 			}
 		}
 
-		// Draw messages
+		// Anchor call titles to the row where they first appear so they scroll with the line.
+		if( touch ) {
+			var previousCallRow = -1, sameRowCalls = 0;
+			touch.announcements( targetRow ).forEach( function( event ) {
+				sameRowCalls = event.from === previousCallRow ? sameRowCalls + 1 : 0;
+				previousCallRow = event.from;
+				if( !callAnchors.has( event ) ) {
+					callAnchors.set( event, currentRow - (targetRow - event.from) );
+				}
+				var callMessageY = dotY - (currentRow - callAnchors.get( event )) * rowHeight + 15 + sameRowCalls * 22;
+				if( callMessageY < canvasHeight && callMessageY + 22 > 0 ) {
+					drawCenteredText( callCanvases.get( event.name ), callMessageY );
+				}
+			} );
+		}
+
+		// Draw other messages
 		if( fillTextCache_messagesText.byRow.length > 0 && (typeof fillTextCache_messagesText.byRow[currentRowFloor] !== 'undefined' || typeof fillTextCache_messagesText.byRow[currentRowCeil] !== 'undefined') ) {
+			var messageY = dotY + (touch ? -40 : 15);
 			if( fillTextCache_messagesText.byRow[currentRowCeil] === fillTextCache_messagesText.byRow[currentRowFloor] ) {
-				drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]], dotY + 15 );
+				drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]], messageY );
 			}
 			else {
 				if( typeof fillTextCache_messagesText.byRow[currentRowCeil] !== 'undefined' ) {
 					context.globalAlpha = currentRowFraction;
-					drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowCeil]], dotY + 15 );
+					drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowCeil]], messageY );
 				}
 				if( typeof fillTextCache_messagesText.byRow[currentRowFloor] !== 'undefined' ) {
 					context.globalAlpha = 1 - currentRowFraction;
-					drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]], dotY + 15 );
+					drawCenteredText( fillTextCache_messagesText.canvases[fillTextCache_messagesText.byRow[currentRowFloor]], messageY );
 				}
 				context.globalAlpha = 1;
 			}
@@ -1029,7 +1144,12 @@ var RingingPractice = function( options ) {
 		introductionClearLeft += offset;
 		previousHintRect = null;
 		previousIntroductionVisible = false;
-		dotY = Math.min( dotY, Math.max(4, canvasHeight - 28 - (fillTextCache_messagesText.byRow.length>0? 20 : 0)) );
+		dotY = Math.min( dotY, Math.max(4, canvasHeight - 28 - messagePadding()) );
+		if( touch ) {
+			buildTextCaches();
+			buildHintCaches();
+			prepareTouch();
+		}
 		draw();
 	};
 	var resizeObserver = new ResizeObserver( resize );
@@ -1122,13 +1242,17 @@ var RingingPractice = function( options ) {
 		events.abort();
 		flashTimers.forEach( function( timer ) { window.clearTimeout( timer ); } );
 		flashTimers.clear();
+		touch = null;
+		touchPositions.clear();
+		callAnchors.clear();
+		hintCanvases.clear();
+		callCanvases.clear();
 	};
 
 	// Autostart
 	if( options.autostart && !going ) {
 		going = true;
 		canvasPaused = false;
-		setup();
 		buttons.hide();
 		pauseButton.show();
 		controls.activate();

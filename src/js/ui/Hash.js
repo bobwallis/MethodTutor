@@ -1,5 +1,6 @@
 import ready from '../lib/ready.js';
 import $document_on from '../lib/$document_on.js';
+import { applyMethodFields, methodState } from './Calls.js';
 
 /**
  * URL hash synchronisation for method form state.
@@ -7,15 +8,18 @@ import $document_on from '../lib/$document_on.js';
  * Reads startup values from `location.hash`, propagates them into form fields,
  * and writes updates back so links/bookmarks reproduce current selections.
  */
-var fieldMap;
+var fieldMap, reading = false;
 
 var parseCurrentHash = function() {
     var queryString = window.location.hash,
         query = {},
-        pairs = (queryString[0] === '#' ? queryString.substring( 1 ) : queryString).split( '&' );
+        pairs = (queryString[0] === '#' ? queryString.substring( 1 ) : queryString).split( '&' ),
+        decode = function( value ) { return decodeURIComponent( value.replace( /\+/g, ' ' ) ); };
     for( var i = 0; i < pairs.length; i++ ) {
-        var pair = pairs[i].split( '=' );
-        query[decodeURIComponent( pair[0] )] = decodeURIComponent( pair[1] || '' );
+        var pair = pairs[i],
+            separator = pair.indexOf( '=' );
+        query[decode( separator === -1 ? pair : pair.substring( 0, separator ) )] =
+            decode( separator === -1 ? '' : pair.substring( separator + 1 ) );
     }
     return query;
 };
@@ -23,33 +27,50 @@ var parseCurrentHash = function() {
 var Hash = {
     read: function() {
         var currentHash = parseCurrentHash(),
-            field;
-        // Push the values in the hash into the relevant form fields
-        for( field in fieldMap ) {
-            if( typeof currentHash[field] !== 'undefined' && currentHash[field] !== '' ) {
-                fieldMap[field].value = currentHash[field];
-            }
+            fields = {},
+            completeMethod = typeof currentHash.title !== 'undefined' && typeof currentHash.notation !== 'undefined' && typeof currentHash.stage !== 'undefined';
+        // A complete method link resets omitted touch settings to their defaults.
+        if( completeMethod ) {
+            currentHash.calls = currentHash.calls || '';
+            currentHash.length = currentHash.length || 'course';
+            currentHash.touchMode = currentHash.touchMode || 'random';
+            currentHash.touchSequence = currentHash.touchSequence || '';
         }
-        // Trigger change events
-        for( field in fieldMap ) {
-            if( typeof currentHash[field] !== 'undefined' && currentHash[field] !== '' ) {
-                fieldMap[field].dispatchEvent( new Event( 'change', { bubbles: true } ) );
-            }
-        }
-        // If the method has been fully populated via the hash then move onto options instantly
-        // Otherwise, move back to the method selection step
+        Object.keys( fieldMap ).forEach( function( field ) {
+            if( typeof currentHash[field] !== 'undefined' ) { fields[fieldMap[field].id] = currentHash[field]; }
+        } );
+        // Restore all fields without writing partial state back to the URL or animating.
         document.body.classList.add( 'no-transition' );
-        if( typeof currentHash.title !== 'undefined' && typeof currentHash.notation !== 'undefined' && typeof currentHash.stage !== 'undefined' ) {
-            document.querySelector( '#selectMethod .next_button button' ).dispatchEvent( new Event( 'click', { bubbles: true } ) );
+        try {
+            reading = true;
+            try {
+                document.dispatchEvent( new Event( 'hashrestore' ) );
+                applyMethodFields( fields );
+            }
+            finally { reading = false; }
+            // If the method has been fully populated via the hash then move onto options instantly
+            // Otherwise, move back to the method selection step
+            if( completeMethod ) {
+                methodState.restoring = true;
+                try {
+                    document.querySelector( '#selectMethod .next_button button' ).dispatchEvent( new Event( 'click', { bubbles: true } ) );
+                }
+                finally { methodState.restoring = false; }
+            }
+            else {
+                document.querySelector( '#chooseOptions .prev_button button' ).dispatchEvent( new Event( 'click', { bubbles: true } ) );
+            }
+            // Commit the restored layout and indicators before transitions resume.
+            document.body.getBoundingClientRect();
+            document.dispatchEvent( new Event( 'layoutchange' ) );
+            document.body.getBoundingClientRect();
         }
-        else {
-            document.querySelector( '#chooseOptions .prev_button button' ).dispatchEvent( new Event( 'click', { bubbles: true } ) );
-        }
-        setTimeout( function() {
+        finally {
             document.body.classList.remove( 'no-transition' );
-        }, 500 );
+        }
     },
     update: function( e ) {
+        if( reading ) { return; }
         if( e.target.classList.contains( 'theme_switch' ) ) { return; }
         var currentHash = parseCurrentHash(),
             hashString,
@@ -77,6 +98,10 @@ ready( function() {
         'stage': document.getElementById( 'practice_chooser_stage' ),
         'notation': document.getElementById( 'practice_chooser_notation' ),
         'ruleoffs': document.getElementById( 'practice_chooser_ruleOffs' ),
+        'calls': document.getElementById( 'practice_chooser_calls' ),
+        'length': document.getElementById( 'practice_chooser_length' ),
+        'touchMode': document.getElementById( 'practice_chooser_touchMode' ),
+        'touchSequence': document.getElementById( 'practice_chooser_touchSequence' ),
         'allowMethodSelection': document.getElementById( 'practice_chooser_allowMethodSelection' ),
         'stopAtMidTouchRounds': document.getElementById( 'practice_chooser_stopAtMidTouchRounds' )
     };

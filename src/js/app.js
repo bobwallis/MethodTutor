@@ -11,6 +11,7 @@ import './ui/Theme.js';
 // Import UI modules for side-effects
 import './ui/About.js';
 import './ui/Sections.js';
+import './ui/Calls.js';
 import './ui/ChooseOptions.js';
 import './ui/SelectMethod.js';
 import './ui/Tutor.js';
@@ -19,5 +20,11 @@ ready(function() {
     // Load service worker
     ServiceWorker.load();
     // Read data from the URL hash
-    Hash.read();
+    try {
+        Hash.read();
+    }
+    finally {
+        // Re-enable transitions and animations after initialization.
+        document.body.classList.remove( 'initializing' );
+    }
 });

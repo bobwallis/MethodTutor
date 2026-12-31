@@ -28,7 +28,7 @@
     <link rel="preload" href="app.js" as="script">
     <link rel="manifest" href="manifest.json">
 	</head>
-	<body>
+	<body class="initializing">
     <noscript>
       <style>body > :not(noscript) { display: none !important; }</style>
       <div class="javascript_required">
@@ -51,7 +51,7 @@
     </header>
     <!-- Step 1: method lookup and basic method metadata -->
     <section id="selectMethod" class="up">
-      <div class="prev_button"><input type="reset" value="Clear" title="Clear method name, stage, and notation, then start again." /></div>
+      <div class="prev_button"><input type="reset" value="Clear" title="Clear the method and touch settings, then start again." /></div>
       <h4><label for="practice_chooser_name">Method&nbsp;Name</label></h4>
       <div class="input_wrapper method_search">
         <div class="method_search_panel">
@@ -84,8 +84,21 @@
         <input id="practice_chooser_notation" name="practice_chooser_notation" type="text" placeholder="" autocomplete="off" autocapitalize="none" title="Enter place notation manually, or let search fill this in for you.">
       </div>
       <p id="practice_chooser_help" class="pulse">Populate method details by searching in the name box, or manually for methods not in the library.</p>
+      <div class="call_editor">
+        <h4><button id="call_editor_toggle" type="button" aria-expanded="false" aria-controls="call_editor_panel">
+          <span>Calls</span><span class="chevron" aria-hidden="true"></span>
+        </button></h4>
+        <div id="call_editor_panel" class="other_options_panel" inert>
+          <div class="call_editor_content">
+            <div id="call_editor_rows"></div>
+            <button id="call_editor_add" class="call_action call_add" type="button">Add call <span aria-hidden="true">+</span></button>
+            <p id="call_editor_status" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </div>
       <div class="next_button"><button title="Continue to options once place notation is set.">Next <span class="chevron" aria-hidden="true"></span></button></div>
       <input id="practice_chooser_ruleOffs" name="practice_chooser_ruleOffs" type="hidden">
+      <input id="practice_chooser_calls" name="practice_chooser_calls" type="hidden">
       <input id="practice_chooser_allowMethodSelection" name="practice_chooser_allowMethodSelection" type="hidden">
     </section>
     <!-- Step 2: user-specific options before entering tutor mode -->
@@ -116,7 +129,33 @@
       <ul id="practice_chooser_leadOrCourse" class="tab_group" role="radiogroup" aria-label="Length">
         <li><input type="radio" name="practice_chooser_leadOrCourse" id="practice_chooser_leadOrCourse_lead" value="lead"><label for="practice_chooser_leadOrCourse_lead" title="Practice one lead only.">Single Lead</label></li>
         <li class="active"><input type="radio" name="practice_chooser_leadOrCourse" id="practice_chooser_leadOrCourse_course" value="course" checked="checked"><label for="practice_chooser_leadOrCourse_course" title="Practice a full plain course.">Plain Course</label></li>
+        <li><input type="radio" name="practice_chooser_leadOrCourse" id="practice_chooser_leadOrCourse_touch" value="touch" disabled><label for="practice_chooser_leadOrCourse_touch">Touch</label></li>
       </ul>
+      <input id="practice_chooser_length" type="hidden" value="course">
+      <input id="practice_chooser_touchMode" type="hidden" value="random">
+      <div id="touch_options" class="touch_options" inert>
+       <div>
+        <h4>Touch</h4>
+        <ul id="practice_chooser_touchType" class="tab_group" role="radiogroup" aria-label="Touch configuration">
+          <li><input type="radio" name="practice_chooser_touchType" id="practice_chooser_touchType_sequence" value="sequence"><label for="practice_chooser_touchType_sequence">Sequence</label></li>
+          <li class="active"><input type="radio" name="practice_chooser_touchType" id="practice_chooser_touchType_random" value="random" checked><label for="practice_chooser_touchType_random">Random</label></li>
+        </ul>
+        <div id="touch_random_options" class="touch_random_options open">
+          <div>
+            <p id="touch_random_guidance">Tick the calls you want to have. Random touches do not stop at rounds.</p>
+            <div id="touch_random_calls" role="group" aria-label="Calls for random touches"></div>
+          </div>
+        </div>
+        <div id="touch_sequence_options" class="touch_sequence_options" inert>
+          <div>
+            <h4><label for="practice_chooser_touchSequence">Call sequence</label></h4>
+            <p id="touch_symbols"></p>
+            <p id="touch_guidance">The sequence repeats until rounds.</p>
+            <div class="input_wrapper"><input id="practice_chooser_touchSequence" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="touch_symbols touch_guidance touch_error"></div>
+          </div>
+        </div>
+       </div>
+      </div>
       <div class="other_options">
         <h4><button type="button" aria-expanded="false" aria-controls="other_options_panel">
           <span>Other&nbsp;Options</span>
@@ -129,9 +168,10 @@
               <label for="options_theme">Dark mode</label>
             </div>
             <div class="checkbox_wrapper">
-              <input type="checkbox" id="practice_chooser_stopAtMidTouchRounds_checkbox">
+              <input type="checkbox" id="practice_chooser_stopAtMidTouchRounds_checkbox" aria-describedby="touch_rounds_guidance">
               <label for="practice_chooser_stopAtMidTouchRounds_checkbox" title="Stop at rounds if it occurs away from the end of a block">Stop at mid-touch rounds</label>
             </div>
+            <p id="touch_rounds_guidance" hidden></p>
             <div class="checkbox_wrapper">
               <input type="checkbox" id="practice_chooser_showHints" checked>
               <label for="practice_chooser_showHints" title="Show the next work after a pause in practice">Show hints</label>
@@ -140,6 +180,8 @@
         </div>
       </div>
       <div class="next_button"><button id="go" title="Start the tutor">Go <span class="chevron" aria-hidden="true"></span></button></div>
+      <p id="touch_availability" role="status">Define calls to enable Touch.</p>
+      <p id="touch_error" role="status" aria-live="polite"></p>
     </section>
 		<!-- Step 3: runtime tutor host; RingingPractice mounts inside this container -->
 		<section id="tutor" class="down">
