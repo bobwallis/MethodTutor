@@ -6,7 +6,8 @@ Method Tutor is a browser-based change-ringing tutor built with vanilla JavaScri
 - Read relevant source and call sites before editing. Keep changes focused and preserve unrelated user changes.
 - Edit `src/**`, not generated `web/**`. Avoid new dependencies or frameworks for isolated changes.
 - Match existing naming and formatting. Use JSDoc for modules and non-trivial public helpers; comment only non-obvious logic.
-- Keep related documentation accurate. Update this guide only when its contracts or conventions change.
+- Keep related documentation accurate, but update only the relevant existing text. README changes are appropriate when new or changed functionality makes its instructions or user-facing information inaccurate; keep those edits concise and do not add paragraphs describing implementation details or the change itself. Update this guide only when its contracts or conventions change.
+- Add tests only for meaningful behavior introduced or fixed by the change. Prefer a small number of focused cases in existing test files; do not add tests that merely restate implementation details, check constants or trivial accessors, or expand coverage without a clear need.
 
 ## Architecture
 - Entry and bootstrap: `src/html/index.html` and `src/js/app.js`.
@@ -27,7 +28,7 @@ Method Tutor is a browser-based change-ringing tutor built with vanilla JavaScri
 - Check `npm outdated` and `npm audit`; use `npm update --save-dev` within existing ranges.
 - Review major upgrades, Node.js requirements, and build-tool compatibility. Stay at or below the latest Node.js LTS.
 - Regenerate the lockfile with `npm install`, never by hand. Review `npm audit fix` changes and rerun `npm audit`; do not use `--force` without reviewing breaking upgrades.
-- Update README development instructions, then run `npm ls` and `npm run build`. Do not include generated churn unless requested.
+- Update README development instructions only if the dependency change affects setup or usage, keeping edits limited to the relevant instructions. Then run `npm ls` and `npm run build`. Do not include generated churn unless requested.
 
 ## Visual and Design Guidance
 - Use Fluent-inspired spacing, system typography, restrained corners, and thin borders; keep shadows subtle.
